@@ -119,6 +119,9 @@ export class MarketplaceService {
 
     const [rawPosts, total] = await Promise.all([
       MarketplacePost.find(query)
+        .select(
+          'title description studentsInfo location schedule budgetAmount currency status moderationStatus expiresAt authorId createdAt'
+        )
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)

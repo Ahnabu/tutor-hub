@@ -55,6 +55,7 @@ export class TeacherController {
         limit: limit ? parseInt(limit as string, 10) : 20,
       });
 
+      res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
       res.status(200).json({
         success: true,
         data: result,
@@ -72,6 +73,7 @@ export class TeacherController {
       const identifier = req.params.identifier as string;
       const teacher = await TeacherService.getPublicTeacher(identifier);
 
+      res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
       res.status(200).json({
         success: true,
         data: { teacher },

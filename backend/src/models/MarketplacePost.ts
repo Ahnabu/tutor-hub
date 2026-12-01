@@ -113,6 +113,17 @@ const MarketplacePostSchema = new Schema<IMarketplacePost>(
 );
 
 MarketplacePostSchema.index({
+  status: 1,
+  moderationStatus: 1,
+  expiresAt: 1,
+  createdAt: -1,
+});
+MarketplacePostSchema.index({
+  authorId: 1,
+  moderationStatus: 1,
+  deletedAt: 1,
+});
+MarketplacePostSchema.index({
   moderationStatus: 1,
   status: 1,
   'location.area': 1,

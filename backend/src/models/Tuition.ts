@@ -202,5 +202,6 @@ TuitionSchema.index(
   { unique: true, sparse: true }
 );
 TuitionSchema.index({ 'guardianAccess.guardianUserId': 1 });
+TuitionSchema.index({ 'guardianAccess.guardianUserId': 1, status: 1, deletedAt: 1 });
 
 export const Tuition = mongoose.model<ITuition>('Tuition', TuitionSchema);

@@ -163,6 +163,7 @@ export class TeacherService {
 
     const [teachers, total] = await Promise.all([
       User.find(query)
+        .select('name roles accountStatus teacherProfile createdAt')
         .sort({ 'teacherProfile.verificationStatus': 1, createdAt: -1 })
         .skip(skip)
         .limit(limit)

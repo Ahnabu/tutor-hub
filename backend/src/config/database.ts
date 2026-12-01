@@ -27,8 +27,9 @@ export const connectDatabase = async (): Promise<typeof mongoose> => {
     
     cached.promise = mongoose
       .connect(env.MONGODB_URI, {
-        maxPoolSize: isServerless ? 10 : 50,
-        minPoolSize: 1, // Rapid cold start connection (avoids opening 10 sockets on boot)
+        maxPoolSize: isServerless ? 4 : 50,
+        minPoolSize: 1, // Rapid cold start connection (avoids opening multiple sockets on boot)
+        maxIdleTimeMS: 30000,
         socketTimeoutMS: 30000,
         serverSelectionTimeoutMS: 5000,
       })

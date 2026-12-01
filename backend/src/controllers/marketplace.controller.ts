@@ -27,6 +27,7 @@ export class MarketplaceController {
     try {
       const result = await MarketplaceService.getPublicPosts(req.query as any);
 
+      res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
       res.status(200).json({
         success: true,
         data: result,
@@ -44,6 +45,7 @@ export class MarketplaceController {
       const id = req.params.id as string;
       const post = await MarketplaceService.getPostById(id);
 
+      res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
       res.status(200).json({
         success: true,
         data: { post },

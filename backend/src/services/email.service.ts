@@ -39,9 +39,11 @@ const createTransporter = () => {
     (sanitizedUser && sanitizedUser.toLowerCase().endsWith('@gmail.com'));
 
   const isSecure = port === 465 || env.SMTP_SECURE;
+  const usePool = !process.env.VERCEL && env.NODE_ENV !== 'test';
 
   if (isGmail && sanitizedUser && sanitizedPass) {
     return nodemailer.createTransport({
+      ...(usePool ? { pool: true, maxConnections: 5, maxMessages: 100 } : {}),
       host: 'smtp.gmail.com',
       port: isSecure ? 465 : (port || 587),
       secure: isSecure,
@@ -59,6 +61,7 @@ const createTransporter = () => {
   }
 
   return nodemailer.createTransport({
+    ...(usePool ? { pool: true, maxConnections: 5, maxMessages: 100 } : {}),
     host: sanitizedHost,
     port,
     secure: isSecure,
