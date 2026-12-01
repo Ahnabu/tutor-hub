@@ -1,7 +1,16 @@
 import mongoose from 'mongoose';
 import { User, IUser } from '../models/User.js';
 import { TeacherPrivateProfile } from '../models/TeacherPrivateProfile.js';
-import { UserRole, AccountStatus, VerificationStatus, ContactVisibilityMode } from '../enums/index.js';
+import { Tuition } from '../models/Tuition.js';
+import { SessionLog } from '../models/SessionLog.js';
+import { CycleHistory } from '../models/CycleHistory.js';
+import {
+  UserRole,
+  AccountStatus,
+  VerificationStatus,
+  ContactVisibilityMode,
+  TuitionStatus,
+} from '../enums/index.js';
 import { toPublicTeacherDTO, IPublicTeacherDTO, toUserDTO, IUserDTO } from '../dtos/user.dto.js';
 import { NotFoundError, BadRequestError } from '../utils/errors.js';
 import { escapeRegex } from '../utils/sanitize.js';
@@ -168,9 +177,9 @@ export class TeacherService {
   }
 
   /**
-   * Get single public profile by slug or ObjectId
+   * Get single public profile by slug or ObjectId with anonymized tuition track record
    */
-  static async getPublicTeacher(identifier: string): Promise<IPublicTeacherDTO> {
+  static async getPublicTeacher(identifier: string): Promise<Record<string, unknown>> {
     const isObjectId = mongoose.Types.ObjectId.isValid(identifier);
     const query = isObjectId
       ? { _id: identifier, roles: UserRole.TEACHER, 'teacherProfile.isPublic': true }
@@ -185,6 +194,49 @@ export class TeacherService {
       throw new NotFoundError('Teacher profile not found or is currently private');
     }
 
-    return toPublicTeacherDTO(user as unknown as IUser);
+    const [tuitions, totalSessionsLogged, closedCyclesCount] = await Promise.all([
+      Tuition.find({
+        teacherId: user._id,
+        deletedAt: { $exists: false },
+      })
+        .select('status students.classGrade students.curriculum students.subjects scheduleConfig.billingModel scheduleConfig.targetDaysPerCycle currentCycle.cycleNumber currentCycle.completedDays createdAt')
+        .sort({ createdAt: -1 })
+        .limit(20)
+        .lean(),
+      SessionLog.countDocuments({
+        teacherId: user._id,
+        deletedAt: { $exists: false },
+      }),
+      CycleHistory.countDocuments({ closedBy: user._id }),
+    ]);
+
+    const activeTuitionsCount = tuitions.filter((t) => t.status === TuitionStatus.ACTIVE).length;
+    const pausedTuitionsCount = tuitions.filter((t) => t.status === TuitionStatus.PAUSED).length;
+    const completedTuitionsCount = tuitions.filter((t) => t.status === TuitionStatus.ARCHIVED).length;
+
+    const anonymizedTuitions = tuitions.slice(0, 10).map((t) => ({
+      id: t._id.toString(),
+      status: t.status,
+      classGrades: Array.from(new Set(t.students.map((s) => s.classGrade).filter(Boolean))),
+      curriculums: Array.from(new Set(t.students.map((s) => s.curriculum).filter(Boolean))),
+      subjects: Array.from(new Set(t.students.flatMap((s) => s.subjects || []))),
+      billingModel: t.scheduleConfig?.billingModel,
+      cycleNumber: t.currentCycle?.cycleNumber || 1,
+      completedDays: t.currentCycle?.completedDays || 0,
+      targetDaysPerCycle: t.scheduleConfig?.targetDaysPerCycle || 12,
+      startedAt: t.createdAt,
+    }));
+
+    return {
+      ...toPublicTeacherDTO(user as unknown as IUser),
+      trackRecord: {
+        activeTuitionsCount,
+        pausedTuitionsCount,
+        completedTuitionsCount,
+        totalSessionsLogged,
+        totalCyclesCompleted: closedCyclesCount,
+      },
+      anonymizedTuitions,
+    };
   }
 }

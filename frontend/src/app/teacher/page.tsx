@@ -8,6 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Navbar } from '@/components/Navbar';
 import { BottomNav } from '@/components/BottomNav';
 import { ChangePasswordForm } from '@/components/ChangePasswordForm';
+import { Modal } from '@/components/Modal';
 import { TeacherProfileModal } from './components/TeacherProfileModal';
 import {
   BookOpen,
@@ -41,6 +42,10 @@ import {
   Calendar,
   Clock,
   Users,
+  PauseCircle,
+  PlayCircle,
+  Archive,
+  RotateCcw,
 } from 'lucide-react';
 
 interface Student {
@@ -106,6 +111,9 @@ export default function TeacherDashboardPage() {
   const [selectedTuitionForSession, setSelectedTuitionForSession] = useState<Tuition | null>(null);
   const [selectedTuitionForPayment, setSelectedTuitionForPayment] = useState<Tuition | null>(null);
   const [selectedTuitionForShare, setSelectedTuitionForShare] = useState<Tuition | null>(null);
+  const [tuitionToQuit, setTuitionToQuit] = useState<Tuition | null>(null);
+  const [statusFilter, setStatusFilter] = useState<'ACTIVE' | 'PAUSED' | 'ARCHIVED' | 'ALL'>('ACTIVE');
+  const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
 
   // Fetch Tuitions
   const { data: tuitions = [], isLoading } = useQuery<Tuition[]>({
@@ -132,9 +140,42 @@ export default function TeacherDashboardPage() {
 
   // Calculate High-Level Metrics
   const activeTuitions = tuitions.filter((t) => t.status === 'ACTIVE');
+  const pausedTuitions = tuitions.filter((t) => t.status === 'PAUSED');
+  const archivedTuitions = tuitions.filter((t) => t.status === 'ARCHIVED');
+  const displayedTuitions =
+    statusFilter === 'ALL'
+      ? tuitions
+      : tuitions.filter((t) => t.status === statusFilter);
+
   const totalMonthlyIncome = activeTuitions.reduce((acc, t) => acc + (t.currentCycle?.monthlyFee || 0), 0);
   const totalReceived = activeTuitions.reduce((acc, t) => acc + (t.currentCycle?.amountPaid || 0), 0);
   const pendingAmount = Math.max(0, totalMonthlyIncome - totalReceived);
+
+  const handleStatusChange = async (
+    tuitionId: string,
+    nextStatus: 'ACTIVE' | 'PAUSED' | 'ARCHIVED'
+  ) => {
+    setUpdatingStatusId(tuitionId);
+    try {
+      if (nextStatus === 'ARCHIVED') {
+        await api.post(`/tuitions/${tuitionId}/archive`);
+        showSuccessToast('Tuition ended and moved to Archived.');
+        setTuitionToQuit(null);
+      } else {
+        await api.patch(`/tuitions/${tuitionId}`, { status: nextStatus });
+        showSuccessToast(
+          nextStatus === 'PAUSED'
+            ? 'Tuition paused. Session logging is disabled until resumed.'
+            : 'Tuition resumed and active.'
+        );
+      }
+      await queryClient.invalidateQueries({ queryKey: ['teacher-tuitions'] });
+    } catch (err: unknown) {
+      showErrorToast(err, 'Failed to update tuition status.');
+    } finally {
+      setUpdatingStatusId(null);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#090D16] text-[#F8FAFC] flex flex-col pb-24 sm:pb-12">
@@ -229,15 +270,36 @@ export default function TeacherDashboardPage() {
           </div>
         </div>
 
-        {/* Section Heading */}
-        <div className="flex items-center justify-between mb-4">
+        {/* Section Heading & Status Filter */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <h2 className="text-lg font-bold text-white flex items-center gap-2">
             <GraduationCap className="h-5 w-5 text-emerald-400" />
-            <span>Active Student Agreements</span>
+            <span>Student Agreements</span>
           </h2>
-          <span className="text-xs text-slate-400 font-mono">
-            {activeTuitions.length} contracts running
-          </span>
+
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {(
+              [
+                { key: 'ACTIVE', label: 'Active', count: activeTuitions.length },
+                { key: 'PAUSED', label: 'Paused', count: pausedTuitions.length },
+                { key: 'ARCHIVED', label: 'Ended', count: archivedTuitions.length },
+                { key: 'ALL', label: 'All', count: tuitions.length },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setStatusFilter(tab.key)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
+                  statusFilter === tab.key
+                    ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                    : 'bg-slate-900/60 text-slate-400 border-white/[0.06] hover:text-white'
+                }`}
+              >
+                {tab.label} ({tab.count})
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Tuition Cards List */}
@@ -246,26 +308,37 @@ export default function TeacherDashboardPage() {
             <Loader2 className="h-8 w-8 animate-spin text-emerald-400 mb-2" />
             <p className="text-sm">Loading your tuitions & cycle logs...</p>
           </div>
-        ) : activeTuitions.length === 0 ? (
+        ) : displayedTuitions.length === 0 ? (
           <div className="p-12 rounded-2xl bg-slate-900/40 border border-dashed border-white/[0.1] text-center">
             <BookOpen className="h-10 w-10 text-slate-500 mx-auto mb-3" />
-            <h3 className="text-lg font-bold text-white mb-1">No active tuitions yet</h3>
+            <h3 className="text-lg font-bold text-white mb-1">
+              {statusFilter === 'ACTIVE'
+                ? 'No active tuitions yet'
+                : statusFilter === 'PAUSED'
+                ? 'No paused tuitions'
+                : statusFilter === 'ARCHIVED'
+                ? 'No ended tuitions'
+                : 'No tuitions yet'}
+            </h3>
             <p className="text-sm text-slate-400 max-w-md mx-auto mb-5">
-              Start by creating your first student contract. You can track attendance, log daily
-              homework, and automate cycle payments effortlessly.
+              {statusFilter === 'ACTIVE'
+                ? 'Start by creating your first student contract. You can track attendance, log daily homework, and automate cycle payments effortlessly.'
+                : 'Tuitions matching this status filter will appear here.'}
             </p>
-            <button
-              type="button"
-              onClick={() => setIsCreateOpen(true)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 transition-all cursor-pointer"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Create First Tuition</span>
-            </button>
+            {statusFilter === 'ACTIVE' && (
+              <button
+                type="button"
+                onClick={() => setIsCreateOpen(true)}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 transition-all cursor-pointer"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Create First Tuition</span>
+              </button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {activeTuitions.map((tuition) => {
+            {displayedTuitions.map((tuition) => {
               const studentNames = tuition.students.map((s) => s.name).join(' & ') || 'Student';
               const studentClasses = Array.from(new Set(tuition.students.map((s) => s.classGrade))).join(', ');
               const allSubjects = Array.from(
@@ -288,6 +361,16 @@ export default function TeacherDashboardPage() {
                           <h3 className="text-lg font-bold text-white group-hover:text-emerald-400 transition-colors truncate">
                             {studentNames}
                           </h3>
+                          {tuition.status === 'PAUSED' && (
+                            <span className="text-[10px] font-mono font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded-full whitespace-nowrap">
+                              PAUSED
+                            </span>
+                          )}
+                          {tuition.status === 'ARCHIVED' && (
+                            <span className="text-[10px] font-mono font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20 px-2 py-0.5 rounded-full whitespace-nowrap">
+                              ENDED
+                            </span>
+                          )}
                           {tuition.students.length > 1 && (
                             <span className="text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full whitespace-nowrap">
                               {tuition.students.length} Students
@@ -358,35 +441,91 @@ export default function TeacherDashboardPage() {
                   </div>
 
                   {/* Quick Action Footer */}
-                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/[0.05]">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedTuitionForSession(tuition)}
-                      className="h-9 px-2 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 font-semibold text-xs flex items-center justify-center gap-1.5 border border-emerald-500/20 transition-all cursor-pointer"
-                      title="Log Day with Next-Day Memory Prefill"
-                    >
-                      <Sparkles className="h-3.5 w-3.5" />
-                      <span>Log Day</span>
-                    </button>
+                  <div className="space-y-2 pt-2 border-t border-white/[0.05]">
+                    <div className="grid grid-cols-3 gap-2">
+                      <button
+                        type="button"
+                        disabled={tuition.status !== 'ACTIVE'}
+                        onClick={() => setSelectedTuitionForSession(tuition)}
+                        className="h-9 px-2 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 font-semibold text-xs flex items-center justify-center gap-1.5 border border-emerald-500/20 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        title={
+                          tuition.status === 'ACTIVE'
+                            ? 'Log Day with Next-Day Memory Prefill'
+                            : 'Resume tuition to log sessions'
+                        }
+                      >
+                        <Sparkles className="h-3.5 w-3.5" />
+                        <span>Log Day</span>
+                      </button>
 
-                    <button
-                      type="button"
-                      onClick={() => setSelectedTuitionForPayment(tuition)}
-                      className="h-9 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs flex items-center justify-center gap-1.5 border border-white/[0.05] transition-all cursor-pointer"
-                    >
-                      <CreditCard className="h-3.5 w-3.5" />
-                      <span>Payment</span>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedTuitionForPayment(tuition)}
+                        className="h-9 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs flex items-center justify-center gap-1.5 border border-white/[0.05] transition-all cursor-pointer"
+                      >
+                        <CreditCard className="h-3.5 w-3.5" />
+                        <span>Payment</span>
+                      </button>
 
-                    <button
-                      type="button"
-                      onClick={() => setSelectedTuitionForShare(tuition)}
-                      className="h-9 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs flex items-center justify-center gap-1.5 border border-white/[0.05] transition-all cursor-pointer"
-                      title="Share Guardian Portal Link"
-                    >
-                      <Share2 className="h-3.5 w-3.5" />
-                      <span>Share</span>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedTuitionForShare(tuition)}
+                        className="h-9 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs flex items-center justify-center gap-1.5 border border-white/[0.05] transition-all cursor-pointer"
+                        title="Share Guardian Portal Link"
+                      >
+                        <Share2 className="h-3.5 w-3.5" />
+                        <span>Share</span>
+                      </button>
+                    </div>
+
+                    {/* Lifecycle Controls: Pause / Resume / Quit */}
+                    <div className="flex items-center gap-2 pt-1">
+                      {tuition.status === 'ACTIVE' && (
+                        <button
+                          type="button"
+                          disabled={updatingStatusId === tuition._id}
+                          onClick={() => handleStatusChange(tuition._id, 'PAUSED')}
+                          className="flex-1 h-8 px-2.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 font-medium text-[11px] flex items-center justify-center gap-1.5 border border-amber-500/20 transition-all cursor-pointer disabled:opacity-50"
+                        >
+                          <PauseCircle className="h-3.5 w-3.5" />
+                          <span>Pause</span>
+                        </button>
+                      )}
+
+                      {tuition.status === 'PAUSED' && (
+                        <button
+                          type="button"
+                          disabled={updatingStatusId === tuition._id}
+                          onClick={() => handleStatusChange(tuition._id, 'ACTIVE')}
+                          className="flex-1 h-8 px-2.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 font-medium text-[11px] flex items-center justify-center gap-1.5 border border-emerald-500/20 transition-all cursor-pointer disabled:opacity-50"
+                        >
+                          <PlayCircle className="h-3.5 w-3.5" />
+                          <span>Resume</span>
+                        </button>
+                      )}
+
+                      {tuition.status !== 'ARCHIVED' ? (
+                        <button
+                          type="button"
+                          disabled={updatingStatusId === tuition._id}
+                          onClick={() => setTuitionToQuit(tuition)}
+                          className="flex-1 h-8 px-2.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 font-medium text-[11px] flex items-center justify-center gap-1.5 border border-rose-500/20 transition-all cursor-pointer disabled:opacity-50"
+                        >
+                          <Archive className="h-3.5 w-3.5" />
+                          <span>Quit Tuition</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={updatingStatusId === tuition._id}
+                          onClick={() => handleStatusChange(tuition._id, 'ACTIVE')}
+                          className="flex-1 h-8 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium text-[11px] flex items-center justify-center gap-1.5 border border-white/[0.06] transition-all cursor-pointer disabled:opacity-50"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          <span>Restore to Active</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               );
@@ -454,6 +593,50 @@ export default function TeacherDashboardPage() {
           onClose={() => setIsProfileOpen(false)}
         />
       )}
+
+      {/* MODAL: Quit / End Tuition Confirmation */}
+      <Modal
+        isOpen={!!tuitionToQuit}
+        onClose={() => setTuitionToQuit(null)}
+        titleId="quit-tuition-modal-title"
+        maxWidthClass="max-w-md"
+      >
+        {tuitionToQuit && (
+          <>
+            <div className="flex items-center gap-2 mb-2 text-rose-400 pr-8">
+              <Archive className="h-5 w-5" />
+              <h3 id="quit-tuition-modal-title" className="text-lg font-bold text-white">
+                Quit / End Tuition?
+              </h3>
+            </div>
+            <p className="text-xs text-slate-400 mb-4 leading-relaxed">
+              Are you sure you want to end{' '}
+              <strong className="text-white">
+                {tuitionToQuit.students.map((s) => s.name).join(' & ') || tuitionToQuit.title}
+              </strong>
+              ? Existing session history and payment records will be preserved in your Ended tab, and
+              new session logging will be locked.
+            </p>
+            <div className="flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setTuitionToQuit(null)}
+                className="px-4 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={updatingStatusId === tuitionToQuit._id}
+                onClick={() => handleStatusChange(tuitionToQuit._id, 'ARCHIVED')}
+                className="px-5 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-semibold text-xs transition-all disabled:opacity-50 cursor-pointer"
+              >
+                {updatingStatusId === tuitionToQuit._id ? 'Ending...' : 'Confirm Quit Tuition'}
+              </button>
+            </div>
+          </>
+        )}
+      </Modal>
 
       <BottomNav />
     </div>
@@ -1569,10 +1752,35 @@ function IncomingRequestsModal({
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h4 className="text-sm font-bold text-white">{r.guardian.name}</h4>
-                      <div className="flex items-center gap-2 text-xs text-slate-400 font-mono mt-0.5">
-                        <span>{r.guardian.phone}</span>
-                        {r.guardian.email && <span>â€¢ {r.guardian.email}</span>}
-                      </div>
+                      {(r.guardian.phone || r.guardian.email) && (
+                        <div className="flex items-center gap-2 text-xs text-slate-400 font-mono mt-0.5">
+                          {r.guardian.phone && <span>{r.guardian.phone}</span>}
+                          {r.guardian.email && <span>• {r.guardian.email}</span>}
+                        </div>
+                      )}
+                      {r.guardian.trust && (
+                        <div className="flex items-center gap-2 flex-wrap mt-1.5">
+                          <span
+                            className={`inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full border font-semibold ${
+                              r.guardian.trust.turnoverLevel === 'HIGH'
+                                ? 'bg-rose-500/10 text-rose-400 border-rose-500/20'
+                                : r.guardian.trust.turnoverLevel === 'MODERATE'
+                                ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                                : r.guardian.trust.turnoverLevel === 'LOW'
+                                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                                : 'bg-slate-800 text-slate-300 border-white/[0.06]'
+                            }`}
+                          >
+                            {r.guardian.trust.turnoverLabel}
+                          </span>
+                          <span className="text-[10px] font-mono text-slate-500">
+                            {r.guardian.trust.activeTutorsCount} active • {r.guardian.trust.endedTuitionsCount} ended
+                            {r.guardian.trust.shortTenureEndedCount > 0
+                              ? ` (${r.guardian.trust.shortTenureEndedCount} <30d)`
+                              : ''}
+                          </span>
+                        </div>
+                      )}
                     </div>
 
                     <span

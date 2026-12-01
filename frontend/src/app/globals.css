@@ -48,8 +48,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Ensure buttons keep text on a single line */
-button,
+/* Ensure explicit .btn helpers keep text on a single line without breaking long <button> labels on narrow mobile screens */
 .btn {
   white-space: nowrap;
 }
@@ -159,6 +158,14 @@ html:not(.dark) [class*="bg-white/[0."] {
 
 html:not(.dark) .via-slate-900\/90 {
   --tw-gradient-via: rgba(255, 255, 255, 0.96) !important;
+}
+
+html:not(.dark) [class*="from-slate-9"] {
+  --tw-gradient-from: #ffffff !important;
+}
+
+html:not(.dark) [class*="to-slate-9"] {
+  --tw-gradient-to: #f8fafc !important;
 }
 
 /* Light Mode Mobile Bottom Navigation */

@@ -33,6 +33,14 @@ export async function generateMetadata({
         return {
           title,
           description,
+          keywords: [
+            teacher.name,
+            teacher.institution || 'Private Tutor',
+            ...(teacher.subjectsOffered || []),
+            ...(teacher.preferredAreas || []),
+            'TutorHub Bangladesh',
+            'Verified Tutor',
+          ],
           alternates: {
             canonical: `/teachers/${slug}`,
           },
@@ -40,7 +48,14 @@ export async function generateMetadata({
             title: `${title} | TutorHub`,
             description,
             url: `/teachers/${slug}`,
+            type: 'profile',
             images: teacher.avatarUrl ? [{ url: teacher.avatarUrl }] : ['/icon.svg'],
+          },
+          twitter: {
+            card: 'summary',
+            title: `${title} | TutorHub`,
+            description,
+            images: teacher.avatarUrl ? [teacher.avatarUrl] : ['/icon.svg'],
           },
         };
       }

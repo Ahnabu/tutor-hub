@@ -6,6 +6,7 @@ import { ContactGrant } from '../models/ContactGrant.js';
 import { Notification } from '../models/Notification.js';
 import { SystemConfig } from '../models/SystemConfig.js';
 import { escapeRegex } from '../utils/sanitize.js';
+import { getGuardianTrustMap } from './trust.service.js';
 import {
   MarketplaceAuthorRole,
   MarketplaceModerationStatus,
@@ -126,16 +127,24 @@ export class MarketplaceService {
       MarketplacePost.countDocuments(query),
     ]);
 
-    // Attach application counts for each post
+    // Attach application counts and guardian trust signals
     const postIds = rawPosts.map((p) => p._id);
-    const appCounts = await MarketplaceApplication.aggregate([
-      { $match: { postId: { $in: postIds } } },
-      { $group: { _id: '$postId', count: { $sum: 1 } } },
+    const authorIds = rawPosts
+      .map((p) => (p.authorId as unknown as IUser)?._id)
+      .filter(Boolean) as mongoose.Types.ObjectId[];
+
+    const [appCounts, trustMap] = await Promise.all([
+      MarketplaceApplication.aggregate([
+        { $match: { postId: { $in: postIds } } },
+        { $group: { _id: '$postId', count: { $sum: 1 } } },
+      ]),
+      getGuardianTrustMap(authorIds),
     ]);
     const countMap = new Map(appCounts.map((c) => [c._id.toString(), c.count]));
 
     const posts = rawPosts.map((p) => {
       const author = p.authorId as unknown as IUser;
+      const authorIdStr = author?._id?.toString();
       return {
         id: p._id.toString(),
         title: p.title,
@@ -152,6 +161,8 @@ export class MarketplaceService {
         applicationCount: countMap.get(p._id.toString()) || 0,
         author: {
           name: author ? author.name : 'Guardian',
+          memberSince: author?.createdAt,
+          trust: authorIdStr ? trustMap.get(authorIdStr) : undefined,
         },
       };
     });

@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://tutorhub.com.bd';
+  const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://tutorhub.com.bd').replace(/\/$/, '');
 
   return {
     rules: [
@@ -10,7 +10,6 @@ export default function robots(): MetadataRoute.Robots {
         allow: [
           '/',
           '/marketplace',
-          '/marketplace/create',
           '/teachers',
           '/teachers/*',
           '/llms.txt',
@@ -23,9 +22,17 @@ export default function robots(): MetadataRoute.Robots {
           '/teacher/*',
           '/admin',
           '/admin/*',
-          '/claim-guardian/*',
+          '/profile',
+          '/profile/*',
+          '/login',
+          '/register',
+          '/verify-email',
+          '/forgot-password',
           '/reset-password',
           '/reset-password/*',
+          '/claim-guardian',
+          '/claim-guardian/*',
+          '/marketplace/create',
           '/api/*',
         ],
       },
@@ -53,6 +60,7 @@ export default function robots(): MetadataRoute.Robots {
           '/guardian/*',
           '/teacher/*',
           '/admin/*',
+          '/profile/*',
           '/api/*',
         ],
       },

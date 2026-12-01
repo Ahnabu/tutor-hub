@@ -152,6 +152,7 @@ export class GuardianService {
       tuition: {
         id: tuition._id.toString(),
         title: tuition.title,
+        status: tuition.status,
         students: tuition.students,
         scheduleConfig: {
           billingModel: tuition.scheduleConfig.billingModel,
@@ -221,6 +222,7 @@ export class GuardianService {
       return {
         id: t._id.toString(),
         title: t.title,
+        status: t.status,
         students: t.students,
         scheduleConfig: {
           targetDaysPerCycle: t.scheduleConfig.targetDaysPerCycle,

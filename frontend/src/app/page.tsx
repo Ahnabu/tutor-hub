@@ -173,7 +173,7 @@ export default function Home() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#090D16] text-[#F8FAFC] flex flex-col selection:bg-emerald-500/20 selection:text-emerald-400 pb-20 sm:pb-0 overflow-x-hidden">
+    <div className="min-h-screen bg-[#090D16] text-[#F8FAFC] flex flex-col selection:bg-emerald-500/20 selection:text-emerald-400 pb-20 sm:pb-0 overflow-x-clip">
       {/* Background Ambience Glows */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
         <div className="absolute -top-40 -left-40 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl" />
@@ -268,9 +268,6 @@ export default function Home() {
         <section className="py-16 bg-slate-950/60 border-y border-white/[0.06]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
             <div className="text-center max-w-3xl mx-auto space-y-3">
-              <span className="text-xs font-mono font-semibold text-emerald-400 uppercase tracking-widest bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20">
-                Core Purpose & Philosophy
-              </span>
               <h2 className="text-2xl sm:text-4xl font-bold text-white tracking-tight">
                 Solving the Hard Realities of Private Tuition in Bangladesh
               </h2>
@@ -377,9 +374,6 @@ export default function Home() {
         {/* ==================================================================== */}
         <section className="py-16 sm:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="text-center max-w-2xl mx-auto space-y-3">
-            <span className="text-xs font-mono font-semibold text-indigo-400 uppercase tracking-widest bg-indigo-500/10 px-3 py-1 rounded-full border border-indigo-500/20">
-              Interactive Walkthrough
-            </span>
             <h2 className="text-2xl sm:text-4xl font-bold text-white tracking-tight">
               How TutorHub Works
             </h2>
@@ -515,9 +509,6 @@ export default function Home() {
         <section className="py-16 bg-slate-950/40 border-t border-white/[0.06]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
             <div className="text-center max-w-2xl mx-auto space-y-2">
-              <span className="text-xs font-mono font-semibold text-emerald-400 uppercase tracking-widest bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20">
-                Engineered for Excellence
-              </span>
               <h2 className="text-2xl sm:text-4xl font-bold text-white tracking-tight">
                 Complete Feature Matrix
               </h2>
@@ -598,9 +589,6 @@ export default function Home() {
         {/* ==================================================================== */}
         <section className="py-16 sm:py-24 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="text-center space-y-2">
-            <span className="text-xs font-mono font-semibold text-emerald-400 uppercase tracking-widest bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20">
-              Got Questions?
-            </span>
             <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
               Frequently Asked Questions
             </h2>
@@ -845,39 +833,86 @@ export default function Home() {
         </div>
       )}
 
-      {/* Semantic Footer */}
-      <footer className="border-t border-white/[0.08] pt-8 pb-28 sm:py-10 bg-slate-950/90 text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-4 text-center sm:text-left">
-          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3">
-            <div className="flex items-center gap-2 shrink-0">
-              <div className="h-6 w-6 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-400 font-bold text-xs">
-                TH
+      {/* Modern Multi-Column Footer */}
+      <footer className="border-t border-white/[0.08] pt-12 pb-28 sm:pb-12 bg-slate-950/90 text-xs text-slate-400">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-white/[0.06]">
+            {/* Brand Column */}
+            <div className="sm:col-span-2 space-y-3">
+              <div className="flex items-center gap-2.5">
+                <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-slate-950 shadow-md shadow-emerald-500/20">
+                  <GraduationCap className="h-4 w-4 stroke-[2.2]" />
+                </div>
+                <span className="text-base font-bold text-white tracking-tight">
+                  Tutor<span className="text-emerald-400">Hub</span> Bangladesh
+                </span>
               </div>
-              <span className="text-slate-300 font-semibold whitespace-nowrap">TutorHub Bangladesh</span>
+              <p className="text-xs text-slate-400 max-w-md leading-relaxed">
+                High-trust tuition operations, Next-Day Memory session logs, verified university
+                mentors, and zero-commission matching for tutors and guardians across Bangladesh.
+              </p>
+              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[11px] font-mono">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span>Zero Agency Commission • Dhaka &amp; Nationwide</span>
+              </div>
             </div>
-            <span className="hidden sm:inline text-slate-600">•</span>
-            <span className="text-slate-400 text-xs">
-              Empowering private educators &amp; guardians across Bangladesh.
-            </span>
+
+            {/* Platform Links */}
+            <div className="space-y-3">
+              <h3 className="text-xs font-mono uppercase tracking-wider text-slate-200 font-semibold">
+                Explore
+              </h3>
+              <ul className="space-y-2">
+                <li>
+                  <Link href="/teachers" className="hover:text-emerald-400 transition-colors">
+                    Find Verified Tutors
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/marketplace" className="hover:text-emerald-400 transition-colors">
+                    Live Tuition Board
+                  </Link>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => openTourManual('teacher')}
+                    className="hover:text-emerald-400 transition-colors cursor-pointer"
+                  >
+                    Interactive Platform Tour
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            {/* Portals & Account */}
+            <div className="space-y-3">
+              <h3 className="text-xs font-mono uppercase tracking-wider text-slate-200 font-semibold">
+                Portals
+              </h3>
+              <ul className="space-y-2">
+                <li>
+                  <Link href="/teacher" className="hover:text-emerald-400 transition-colors">
+                    Tutor Desk
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/guardian" className="hover:text-emerald-400 transition-colors">
+                    Guardian Portal
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/profile" className="hover:text-emerald-400 transition-colors">
+                    Account &amp; Security
+                  </Link>
+                </li>
+              </ul>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-slate-400">
-            <Link href="/teachers" className="hover:text-emerald-400 transition-colors whitespace-nowrap py-1">
-              Find Tutors
-            </Link>
-            <Link href="/marketplace" className="hover:text-emerald-400 transition-colors whitespace-nowrap py-1">
-              Tuition Board
-            </Link>
-            <Link href="/profile" className="hover:text-emerald-400 transition-colors whitespace-nowrap py-1">
-              Profile
-            </Link>
-            <button
-              type="button"
-              onClick={() => openTourManual('teacher')}
-              className="hover:text-emerald-400 transition-colors cursor-pointer whitespace-nowrap py-1"
-            >
-              Platform Tour
-            </button>
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500">
+            <span>© {new Date().getFullYear()} TutorHub Bangladesh. Built for transparent education.</span>
+            <span className="font-mono">Next-Day Memory • Cycle Ledger • Verified Profiles</span>
           </div>
         </div>
       </footer>

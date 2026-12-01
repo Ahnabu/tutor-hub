@@ -44,6 +44,7 @@ interface SessionLogItem {
 interface TuitionViewData {
   id: string;
   title: string;
+  status?: 'ACTIVE' | 'PAUSED' | 'ARCHIVED';
   students: Array<{ name: string; classGrade: string; subjects: string[] }>;
   scheduleConfig: {
     billingModel: string;
@@ -243,6 +244,16 @@ export default function GuardianPortalViewPage() {
       <main className="flex-1 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
         {/* Banner */}
         <div className="mb-6 p-6 rounded-3xl bg-gradient-to-r from-emerald-500/10 via-slate-900/80 to-indigo-500/10 border border-white/[0.08] backdrop-blur-2xl">
+          {tuition.status === 'PAUSED' && (
+            <div className="mb-3 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[11px] font-mono font-semibold">
+              PAUSED BY TUTOR
+            </div>
+          )}
+          {tuition.status === 'ARCHIVED' && (
+            <div className="mb-3 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-400 text-[11px] font-mono font-semibold">
+              TUITION ENDED
+            </div>
+          )}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2 mb-2">

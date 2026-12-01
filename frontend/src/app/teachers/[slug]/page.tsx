@@ -28,7 +28,23 @@ import {
   X,
   Send,
   AlertCircle,
+  Printer,
+  Calendar,
+  Award,
 } from 'lucide-react';
+
+interface AnonymizedTuition {
+  id: string;
+  status: 'ACTIVE' | 'PAUSED' | 'ARCHIVED';
+  classGrades: string[];
+  curriculums: string[];
+  subjects: string[];
+  billingModel?: string;
+  cycleNumber: number;
+  completedDays: number;
+  targetDaysPerCycle: number;
+  startedAt: string;
+}
 
 interface PublicTeacher {
   id: string;
@@ -44,6 +60,14 @@ interface PublicTeacher {
   expectedRateRange?: string;
   isVerifiedTutor: boolean;
   slug?: string;
+  trackRecord?: {
+    activeTuitionsCount: number;
+    pausedTuitionsCount: number;
+    completedTuitionsCount: number;
+    totalSessionsLogged: number;
+    totalCyclesCompleted: number;
+  };
+  anonymizedTuitions?: AnonymizedTuition[];
 }
 
 interface RevealedContact {
@@ -206,7 +230,46 @@ export default function TeacherProfilePage() {
                 </div>
               </div>
             </div>
+
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="print:hidden inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-white/[0.08] transition-colors cursor-pointer shrink-0"
+            >
+              <Printer className="h-4 w-4 text-emerald-400" />
+              <span>Print / Save Resume</span>
+            </button>
           </div>
+
+          {/* Verified Track Record Summary */}
+          {teacher.trackRecord && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-white/[0.08]">
+              <div className="p-3 rounded-2xl bg-slate-950/60 border border-white/[0.05]">
+                <span className="text-[11px] font-mono text-slate-400 block">Active Tuitions</span>
+                <span className="text-xl font-bold text-emerald-400 font-mono">
+                  {teacher.trackRecord.activeTuitionsCount}
+                </span>
+              </div>
+              <div className="p-3 rounded-2xl bg-slate-950/60 border border-white/[0.05]">
+                <span className="text-[11px] font-mono text-slate-400 block">Completed Tuitions</span>
+                <span className="text-xl font-bold text-white font-mono">
+                  {teacher.trackRecord.completedTuitionsCount}
+                </span>
+              </div>
+              <div className="p-3 rounded-2xl bg-slate-950/60 border border-white/[0.05]">
+                <span className="text-[11px] font-mono text-slate-400 block">Sessions Logged</span>
+                <span className="text-xl font-bold text-indigo-400 font-mono">
+                  {teacher.trackRecord.totalSessionsLogged}
+                </span>
+              </div>
+              <div className="p-3 rounded-2xl bg-slate-950/60 border border-white/[0.05]">
+                <span className="text-[11px] font-mono text-slate-400 block">Cycles Completed</span>
+                <span className="text-xl font-bold text-amber-400 font-mono">
+                  {teacher.trackRecord.totalCyclesCompleted}
+                </span>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -261,11 +324,78 @@ export default function TeacherProfilePage() {
                 </div>
               </div>
             )}
+
+            {/* Anonymized Tuition Experience */}
+            {teacher.anonymizedTuitions && teacher.anonymizedTuitions.length > 0 && (
+              <div className="p-6 rounded-3xl bg-slate-900/60 border border-white/[0.08] backdrop-blur-xl">
+                <div className="mb-4">
+                  <h2 className="text-sm font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                    <Award className="h-4 w-4 text-emerald-400" />
+                    <span>Verified Tuitions Portfolio</span>
+                  </h2>
+                </div>
+
+                <div className="space-y-3">
+                  {teacher.anonymizedTuitions.map((t) => (
+                    <div
+                      key={t.id}
+                      className="p-4 rounded-2xl bg-slate-950/60 border border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-sm font-bold text-white">
+                            {t.classGrades.join(', ') || 'Private Student'}
+                            {t.curriculums.length > 0 ? ` • ${t.curriculums.join(', ')}` : ''}
+                          </span>
+                          <span
+                            className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
+                              t.status === 'ACTIVE'
+                                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                                : t.status === 'PAUSED'
+                                ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                                : 'bg-slate-800 text-slate-300 border-white/[0.08]'
+                            }`}
+                          >
+                            {t.status === 'ARCHIVED' ? 'COMPLETED' : t.status}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {t.subjects.map((sub, i) => (
+                            <span
+                              key={i}
+                              className="text-[11px] px-2 py-0.5 rounded-md bg-slate-900 text-slate-300 border border-white/[0.05]"
+                            >
+                              {sub}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="text-xs font-mono text-slate-400 sm:text-right shrink-0">
+                        <div className="text-emerald-400 font-semibold">
+                          Cycle {t.cycleNumber} ({t.completedDays}/{t.targetDaysPerCycle} days)
+                        </div>
+                        <div className="text-[11px] text-slate-500 flex items-center sm:justify-end gap-1 mt-0.5">
+                          <Calendar className="h-3 w-3" />
+                          <span>
+                            Started{' '}
+                            {new Date(t.startedAt).toLocaleDateString(undefined, {
+                              month: 'short',
+                              year: 'numeric',
+                            })}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Privacy-Gated Contact Card (Right 1 col) */}
           <div className="space-y-6">
-            <div className="p-6 rounded-3xl bg-gradient-to-b from-slate-900/80 to-slate-950 border border-emerald-500/20 shadow-xl relative overflow-hidden">
+            <div className="p-6 rounded-3xl bg-white dark:bg-gradient-to-b dark:from-slate-900/80 dark:to-slate-950 border border-emerald-500/25 dark:border-emerald-500/20 shadow-xl relative overflow-hidden">
               <div className="flex items-center gap-2 mb-4">
                 <ShieldCheck className="h-5 w-5 text-emerald-400" />
                 <h3 className="text-base font-bold text-white">Direct Contact</h3>

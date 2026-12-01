@@ -35,6 +35,7 @@ import {
 interface TuitionItem {
   id: string;
   title: string;
+  status?: 'ACTIVE' | 'PAUSED' | 'ARCHIVED';
   students: Array<{ name: string; classGrade: string }>;
   scheduleConfig: {
     targetDaysPerCycle: number;
@@ -204,7 +205,19 @@ export default function GuardianDashboardPage() {
                       {/* Card Header */}
                       <div className="flex items-start justify-between gap-3 mb-4">
                         <div>
-                          <h3 className="text-base font-bold text-white">{t.title}</h3>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className="text-base font-bold text-white">{t.title}</h3>
+                            {t.status === 'PAUSED' && (
+                              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                                PAUSED
+                              </span>
+                            )}
+                            {t.status === 'ARCHIVED' && (
+                              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                                ENDED
+                              </span>
+                            )}
+                          </div>
                           <span className="text-xs text-slate-400">
                             Student: {t.students.map((s) => s.name).join(', ')}
                           </span>

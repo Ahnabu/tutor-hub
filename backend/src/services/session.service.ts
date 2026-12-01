@@ -1,8 +1,8 @@
 import mongoose from 'mongoose';
 import { SessionLog, ISessionLog } from '../models/SessionLog.js';
 import { Tuition } from '../models/Tuition.js';
-import { SessionType, AttendanceStatus, HomeworkStatus } from '../enums/index.js';
-import { NotFoundError, ForbiddenError, ConflictError } from '../utils/errors.js';
+import { SessionType, AttendanceStatus, HomeworkStatus, TuitionStatus } from '../enums/index.js';
+import { NotFoundError, ForbiddenError, ConflictError, BadRequestError } from '../utils/errors.js';
 import { withOptionalTransaction } from '../utils/transaction.js';
 
 export interface CreateSessionInput {
@@ -127,6 +127,18 @@ export class SessionService {
       }
       if (tuition.teacherId.toString() !== teacherId) {
         throw new ForbiddenError('You do not have access to this tuition');
+      }
+      if (tuition.status === TuitionStatus.PAUSED) {
+        throw new BadRequestError(
+          'This tuition is currently paused. Resume it before logging a session.',
+          'TUITION_PAUSED'
+        );
+      }
+      if (tuition.status === TuitionStatus.ARCHIVED) {
+        throw new BadRequestError(
+          'This tuition has been ended/archived and cannot accept new sessions.',
+          'TUITION_ARCHIVED'
+        );
       }
 
       // Idempotency check via clientRequestId

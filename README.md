@@ -1,414 +1,245 @@
-# 🎓 TutorHub — Operations & Memory Platform for Private Tutors
+# 🎓 TutorHub — Operations, Trust & Memory Platform for Private Tutors
 
-> **High-Performance Operations & Transparency Platform for Private Tutors and Guardians in Bangladesh.**  
-> Built with Next.js 16 (Turbopack), Express 5, TypeScript, MongoDB, and Tailwind CSS.
+> **High-trust operations, transparency, and anti-scam matching platform for private tutors and guardians in Bangladesh.**  
+> Built with **Next.js 16 (App Router + Turbopack)**, **Express 5**, **TypeScript**, **MongoDB / Mongoose**, and **Tailwind CSS v4**.
 
-[![CI Tests](https://img.shields.io/badge/Vitest%20Tests-60%2F60%20Passing-emerald?style=flat-square)](file:///d:/Antigravity_Work/TutorHub/backend)
-[![Next.js 16](https://img.shields.io/badge/Next.js-16%20(Turbopack)-black?style=flat-square&logo=next.js)](file:///d:/Antigravity_Work/TutorHub/frontend)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue?style=flat-square&logo=typescript)](file:///d:/Antigravity_Work/TutorHub)
-[![Tailwind CSS v4](https://img.shields.io/badge/Tailwind-v4-38bdf8?style=flat-square&logo=tailwindcss)](file:///d:/Antigravity_Work/TutorHub/frontend)
-[![Node.js](https://img.shields.io/badge/Node.js-20%2B-green?style=flat-square&logo=node.js)](file:///d:/Antigravity_Work/TutorHub/backend)
+[![Next.js 16](https://img.shields.io/badge/Next.js-16%20(Turbopack)-black?style=flat-square&logo=next.js)](./frontend)
+[![Express 5](https://img.shields.io/badge/Express-5.x-000000?style=flat-square&logo=express)](./backend)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178c6?style=flat-square&logo=typescript)](.)
+[![Tailwind CSS v4](https://img.shields.io/badge/Tailwind-v4-38bdf8?style=flat-square&logo=tailwindcss)](./frontend)
+[![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?style=flat-square&logo=node.js)](./backend)
 
 ---
 
 ## 📑 Table of Contents
-1. [Core Features Overview](#-core-features-overview)
-2. [Complete Frontend Routes & UI Flow Guide](#-complete-frontend-routes--ui-flow-guide)
-3. [Complete Backend API Endpoints Matrix](#-complete-backend-api-endpoints-matrix)
-4. [User Journeys & Step-by-Step Usage Flows](#-user-journeys--step-by-step-usage-flows)
-   - [A. Teacher Setup & Verification](#a-teacher-setup--verification-flow)
-   - [B. Tuition Contract Creation (Weekly / Monthly & Multi-Student)](#b-tuition-contract-creation-flow)
-   - [C. Daily Class Session Logging & Next-Day Memory](#c-daily-class-session-logging--next-day-memory-flow)
-   - [D. Guardian Direct Share Link & PIN Verification](#d-guardian-direct-share-link--pin-verification-flow)
-   - [E. Marketplace Tuition Board & Applications](#e-marketplace-tuition-board--applications-flow)
-   - [F. Admin Command & Verification Center](#f-admin-command--verification-center-flow)
-5. [Architecture & Decoupling](#-architecture--decoupling)
-6. [Local Development Setup](#-local-development-setup)
-7. [Production Deployment & Vercel Configuration](#-production-deployment--vercel-configuration)
-8. [Testing Matrix](#-testing-matrix)
+1. [Core Features](#-core-features)
+2. [Trust, Anti-Scam & Resume Features](#-trust-anti-scam--resume-features)
+3. [Security & Reliability Architecture](#-security--reliability-architecture)
+4. [Frontend Routes & Navigation](#-frontend-routes--navigation)
+5. [Backend API Endpoints](#-backend-api-endpoints)
+6. [Project Structure](#-project-structure)
+7. [Local Development Setup](#-local-development-setup)
+8. [Production Deployment (Vercel)](#-production-deployment-vercel)
+9. [Testing](#-testing)
 
 ---
 
-## 🚀 Core Features Overview
+## 🚀 Core Features
 
-### 1. Tuition Engine & Flexible Cycle Models
-- **Weekly Cycle (`FIXED_WEEKLY`)**: Choose specific class days of the week (`Sat`, `Sun`, `Mon`, `Tue`, `Wed`, `Thu`, `Fri`). Billing cycles automatically calculate based on chosen frequency (e.g. 3 days/week = 12 classes/cycle).
-- **Monthly Cycle (`MONTHLY_CYCLE`)**: Choose target number of classes per month/cycle (e.g. 8, 10, 12, 16, 20, 24, 30 days) with quick preset selectors.
-- **Multiple Students in Same Agreement**: Add multiple students (siblings or small batches) with individual names, classes (same class or different classes, e.g. Class 8 and Class 10), and custom subjects.
+### 1. Tuition Engine & Lifecycle Management
+- **Flexible Cycle Models**:
+  - **Weekly Cycle (`FIXED_WEEKLY`)**: Select class days (`Sat`–`Fri`) with automatic cycle target calculation.
+  - **Monthly Cycle (`MONTHLY_CYCLE`)**: Configure target classes per cycle (e.g., `8`, `12`, `16`, `20`, `24`, `30` days).
+- **Multi-Student Agreements**: Manage siblings or small batches under one contract, each with their own grade, curriculum, and subjects.
+- **Pause, Resume & Quit / End Protocol**:
+  - **Pause (`PAUSED`)**: Temporarily pause a tuition; session logging is blocked (`400 TUITION_PAUSED`) until resumed, while payment settlement remains available.
+  - **Quit / End (`ARCHIVED`)**: End a tuition with confirmation modal; preserves all session logs and payment history under the **Ended** tab, locks new session logging (`400 TUITION_ARCHIVED`), and supports **Restore to Active** if ended by mistake.
+  - **Status Filter Tabs**: Filter contracts by `Active`, `Paused`, `Ended`, or `All` in `/teacher`, with live `PAUSED` / `ENDED` status visibility in `/guardian` and `/guardian/view/[token]`.
 
 ### 2. "Next-Day Memory" Session Logger
-- Automatically pulls the last unfinished topics, assigned homework, and upcoming lesson plans into today's session log modal as soon as the tutor opens it.
-- Multi-student attendance tracking (`Present`, `Absent`, `Late`) per student in a shared tuition session.
-- Idempotency via `clientRequestId` preventing accidental double-counting on network retries.
+- Automatically pre-fills the previous session's **unfinished topics**, **assigned homework**, and **next class plan** when opening the session logger.
+- Per-student attendance (`PRESENT`, `ABSENT`, `LATE`) in multi-student sessions.
+- Idempotency protection via `clientRequestId` to prevent duplicate session counts on retries.
 
-### 3. PIN-Protected Guardian Transparency Viewer (`/guardian/view/[token]`)
-- One-click shareable link for guardians with 4-digit PIN protection.
-- **Zero Login Required**: Guardians don't need to register or remember credentials to view their child's progress.
-- Brute-force protection: 15-minute lockout after 5 consecutive failed attempts.
-- Real-time sanitized view of student attendance, covered topics, tutor remarks, and payment status.
-- Strict Privacy: Private phone numbers, email addresses, and internal tutor notes are never exposed.
+### 3. PIN-Protected Guardian Transparency Portal (`/guardian/view/[token]`)
+- **Zero-Login Access**: Guardians open a shareable link protected by a 4-to-6-digit Argon2id-hashed PIN.
+- **Brute-Force Lockout**: 5 consecutive failed PIN attempts lock the link for 15 minutes (`authLimiter` + DB lock).
+- **Privacy-Safe View**: Shows attendance, topics covered, homework, tutor remarks, cycle progress, tuition status (`PAUSED` / `ENDED`), and payment ledger—never internal teacher notes or private contact info.
 
-### 4. Dual-Sided Marketplace & Mutual Contact Unlocking
-- Guardians post tuition requirements with subjects, grade, preferred schedule, budget, and teaching mode (in-person, online, hybrid).
-- Verified tutors apply with tailored pitch notes.
-- Upon guardian acceptance, mutual `ContactGrant` records unlock verified phone and WhatsApp contacts for direct coordination.
+### 4. Claimed Guardian Multi-Tutor Portal (`/guardian`)
+- Parents can claim shadow accounts (`/claim-guardian?token=...`) to track all children and tutors in one dashboard, manage contact requests, and oversee marketplace postings.
 
-### 5. Multi-Tutor Claimed Guardian Portal (`/guardian`)
-- Single dashboard for parents to track multiple children and tutors under one claimed account.
-- Direct contact request tracker and active tuition board postings.
-- Auto-redirect: If a guardian opens `/guardian?token=xyz`, it automatically forwards them to the PIN verification screen at `/guardian/view/xyz`.
+### 5. Dual-Sided Marketplace & Mutual Contact Unlocking (`/marketplace`)
+- Guardians post tuition requirements with class, curriculum, subjects, area, mode (`IN_PERSON`, `ONLINE`, `HYBRID`), schedule, and budget.
+- Tutors browse with debounced search & filters and submit applications.
+- Accepting an application atomically marks the post `HIRED`, rejects competing pending applications, and upserts a mutual `ContactGrant` unlocking phone/WhatsApp details.
 
 ### 6. Admin Command Center (`/admin`)
-- Platform KPI metrics (teachers, verified ratio, contracts, open requirements).
-- Teacher document verification queue: inspect National ID / Student ID uploads with one-click **Approve** or **Reject** (with feedback notes).
-- Tuition audits, system maintenance toggles, and GDPR data export/anonymization.
+- Platform KPIs (`$facet`-aggregated), teacher credential verification queue (Approve/Reject with feedback), tuition audit inspector, global `SystemConfig` toggles (maintenance mode, post moderation, daily contact limits), and append-only `AuditLog` viewer.
 
 ---
 
-## 🗺️ Complete Frontend Routes & UI Flow Guide
+## 🛡️ Trust, Anti-Scam & Resume Features
 
-| Route | Access | What's There & Purpose | Key Actions |
+### 1. Verified Tutor Resume & Anonymized Tuitions Portfolio (`/teachers/[slug]`)
+- **Print / Save Resume**: Built-in print-friendly resume view (`window.print()`).
+- **Verified Track Record**: Live counts of Active Tuitions, Completed Tuitions, Total Sessions Logged, and Cycles Completed.
+- **Anonymized Tuitions Portfolio**: Displays up to 10 real tuitions (`classGrades`, `curriculums`, `subjects`, `status`, `cycleNumber`, `completedDays/targetDays`, `startedAt`) with **zero student or guardian PII** exposed.
+
+### 2. Guardian Anti-Scam & Tutor Turnover Signals
+- Batch-computed in `backend/src/services/trust.service.ts` (`getGuardianTrustMap`) and displayed on both **`/marketplace` post cards** and **`IncomingRequestsModal` on `/teacher`**:
+  - **`HIGH` (`Frequent Tutor Changes`)**: 2+ tuitions ended under 30 days or 3+ ended tuitions overall.
+  - **`MODERATE` (`Moderate Turnover`)**: 1 short-tenure ended tuition or 2 ended tuitions.
+  - **`LOW` (`Consistent History`)** / **`NEW` (`New Guardian`)**.
+  - Shows active vs. ended tutor counts so tutors can evaluate guardian reliability before applying or approving direct contact.
+
+---
+
+## 🔒 Security & Reliability Architecture
+
+- **Authentication & Sessions**: Argon2id password hashing, `httpOnly` JWT access/refresh cookies (`th_access_token`, `th_refresh_token`), atomic refresh token rotation (`findOneAndUpdate`) with family reuse theft detection, `tokenVersion` revocation (`logout-all` / password change), and OTP brute-force lockouts (5 attempts).
+- **Edge & Client Route Guards**:
+  - Next.js 16 `proxy.ts` protects `/teacher`, `/guardian`, `/admin`, `/profile`, and `/marketplace/create` at the edge.
+  - `/login` and `/register` automatically redirect already-authenticated users to their role dashboard until they log out.
+  - `api.ts` 401 interceptor only redirects from explicitly protected routes (never kicking public visitors off `/teachers` or `/marketplace`).
+- **CORS, CSRF & Headers**: Strict origin allowlist (no wildcard `*.vercel.app`), `X-Requested-With: tutorhub` + production `Origin`/`Referer` validation in `csrf.ts`, `helmet`, `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options: DENY`, and `Referrer-Policy: strict-origin-when-cross-origin`.
+- **Input & Upload Safety**: Zod `.strict()` schemas, NoSQL `$`/`.` key stripping (`sanitizeInput`), `escapeRegex()` on all search/filter queries (ReDoS protection), MIME allowlist (`jpeg`, `png`, `webp`, `pdf`) + `type: 'authenticated'` on Cloudinary verification document uploads, and clean `400 INVALID_ID` handling for Mongoose `CastError`.
+- **Data Integrity**: `withOptionalTransaction` (`backend/src/utils/transaction.ts`) wraps multi-document writes (`logSession`, `recordPayment`, `respondToApplication`) in ACID transactions on MongoDB Atlas / replica sets with standalone fallback; consistent `deletedAt: { $exists: false }` soft-delete filtering; and `GET /api/v1/cron/flush-outbox` for serverless email outbox retries.
+- **UX, Light/Dark Mode & Accessibility**: Full Light & Dark theme support (`next-themes` + WCAG-AA contrast overrides), accessible `<Modal />` (`role="dialog"`, `aria-modal`, `Escape` close), shared `<ChangePasswordForm />`, debounced search (`useDebounce`), GPU-composited `scaleX` progress bars, `prefers-reduced-motion` support, and `not-found.tsx` / `error.tsx` / `loading.tsx`.
+
+---
+
+## 🗺️ Frontend Routes & Navigation
+
+| Route | Access | Purpose |
+|---|---|---|
+| `/` | Public | Landing page: Hero, Problem/Solution matrix, 4-step role workflow, feature showcase, FAQ, delayed interactive tour, modern 4-column footer. |
+| `/teachers` | Public | Verified Tutor Directory with debounced search, subject/area filter chips, and skeleton loaders. |
+| `/teachers/[slug]` | Public | SEO-optimized Tutor Resume: credentials, Track Record metrics, Anonymized Tuitions Portfolio, and privacy-gated Direct Contact card. |
+| `/marketplace` | Public | Live Tuition Board with debounced search, area/mode filters, and Guardian Trust / Turnover badges. |
+| `/marketplace/create` | `GUARDIAN` | Post a new tuition requirement (shows early login prompt if unauthenticated). |
+| `/login`, `/register` | Guest-only | Auth screens (auto-redirect logged-in users to their dashboard). |
+| `/verify-email` | Public | 6-digit OTP verification with paste support & 60s resend cooldown. |
+| `/forgot-password`, `/reset-password` | Public | Token-based password reset flow. |
+| `/claim-guardian` | Public (Token) | Activate shadow guardian accounts created by tutors. |
+| `/guardian/view/[token]` | Public (PIN) | PIN-protected read-only tuition tracker (sessions, status, payments). |
+| `/teacher` | `TEACHER` | Teacher Operations Dashboard: KPIs, Status Tabs (`Active`, `Paused`, `Ended`, `All`), Pause/Resume/Quit/Restore, Next-Day Memory logger, payments, share links, incoming requests with guardian trust badges, profile & verification. |
+| `/guardian` | `GUARDIAN` | Claimed Guardian Dashboard: linked tuitions with status badges, contact requests, marketplace posts & applicants. |
+| `/admin` | `ADMIN` | Moderation Console: platform stats, verification queue, tuition audits, system config, audit logs. |
+| `/profile` | Authenticated | Unified account overview, `<ChangePasswordForm />`, remote session revocation, GDPR data export, and account deactivation. |
+
+---
+
+## 📡 Backend API Endpoints
+
+All endpoints are prefixed with `/api/v1` (plus `/healthz` and `/readyz` at root).
+
+### Auth (`/api/v1/auth`)
+| Method | Endpoint | Access | Notes |
 |---|---|---|---|
-| `/` | Public | **Platform Homepage**: Value proposition, interactive product overview, comparison matrix, feature highlights, and FAQs. | Navigate to Directory, Marketplace, Login, or Register. |
-| `/login` | Public / Guest | **Unified Login**: Sign in using Email or Phone Number with password. Detects unverified accounts and redirects to OTP verification. | Log in, toggle password visibility, navigate to Forgot Password or Register. |
-| `/register` | Public / Guest | **Registration**: Role toggle (`I am a Tutor` vs `Guardian`). Captures Full Name, Email, Bangladeshi Mobile Number (`017XXXXXXXX`), and Password. | Creates account, generates 6-digit OTP, redirects to `/verify-email`. |
-| `/verify-email` | Public | **6-Digit OTP Verification**: Clean digit-box input (`OtpInput`) with paste support, auto-advance, and 60-second resend cooldown. | Verify email, optionally set/update password in-place, resend code. |
-| `/forgot-password` | Public | **Password Reset Request**: Submit registered email address to receive password reset link. | Sends reset link, returns to login. |
-| `/reset-password` | Public | **Password Reset Screen**: Accepts `?token=...` from email, validates new password match, and updates password. | Sets new password, redirects to `/login`. |
-| `/claim-guardian` | Public / Invited | **Shadow Guardian Claim Flow**: Two-step flow via `?token=...` sent by tutor invite. Step 1: verify claim token & request OTP. Step 2: verify OTP and set password to claim account. | Activates guardian account, links shadow tuitions to account. |
-| `/teacher` | `TEACHER` role | **Teacher Control Plane**: Core dashboard showing active tuitions, cycle progress bars, quick session logger, payment recorder, and profile manager. | Create tuition, log class session, record payment, generate PIN share link, manage profile. |
-| `/teachers` | Public | **Public Teacher Directory**: Search tutors by name, university (DU, BUET, NSU, etc.), subjects, or Dhaka areas. Filter by verified status and rate range. | Browse tutors, view tutor cards, open detailed public profile. |
-| `/teachers/[slug]` | Public | **Tutor Public Profile**: SEO-optimized tutor profile displaying verified badges, education, experience, offered subjects, areas, and rate range. | Click **"Request Contact Info"** to submit a requirement note to the tutor. |
-| `/guardian` | `GUARDIAN` role | **Claimed Guardian Dashboard**: View linked active tuitions across multiple tutors, view contact access requests, and manage posted tuition requirements. Auto-redirects to `/guardian/view/[token]` if query `?token=` is passed. | View contracts, manage contact requests, post new requirements. |
-| `/guardian/view/[token]` | Public (Direct Link) | **Guardian Transparency Portal**: Direct view screen protected by 4-digit PIN. Displays student classes, attendance, topics taught, homework, next-day memory, and payments with zero login required. | Enter 4-digit PIN to unlock, view real-time class tracking logs. |
-| `/marketplace` | Public | **Tuition Board (Marketplace)**: Live listing of guardian tuition requirements. Filter by area, subject, curriculum, mode, and budget. | Tutors apply to requirements with customized pitch notes. |
-| `/marketplace/create` | `GUARDIAN` role | **Post Tuition Requirement**: Form for guardians to post requirements (Class, Curriculum, Subjects, Location, Schedule type, Budget, Gender preference). | Submit requirement post to the tuition board. |
-| `/admin` | `ADMIN` role | **Admin Command Center**: Platform KPIs, Teacher Credential Verification Queue, Tuition Contract Audits, Maintenance Mode toggle, and Audit Logs. | Review verification documents, approve/reject tutors, audit system. |
-| `/profile` | Authenticated | **User Profile Redirection**: Redirects user to their respective dashboard (`/teacher`, `/guardian`, or `/admin`). | Route resolution. |
+| `POST` | `/auth/register` | Public | Registers `TEACHER` or `GUARDIAN` and sends 6-digit OTP. |
+| `POST` | `/auth/verify-email` | Public | Verifies `{ email, otp }` (max 5 attempts) and sets auth cookies. |
+| `POST` | `/auth/resend-otp` | Public | Resends 6-digit OTP (60s cooldown). |
+| `POST` | `/auth/login` | Public | Email/phone + password login; triggers OTP if unverified. |
+| `POST` | `/auth/refresh` | Public | Atomic refresh rotation with family theft detection. |
+| `POST` | `/auth/logout` / `/auth/logout-all` | Public / Auth | Revokes current or all device sessions (`tokenVersion` bump). |
+| `POST` | `/auth/forgot-password` / `/auth/reset-password` | Public | 1-hour secure token password reset. |
+| `POST` | `/auth/change-password` | Auth | Verifies current password before updating. |
+| `GET` | `/auth/me` | Auth | Returns current user DTO. |
+| `POST` | `/auth/claim-guardian/start` & `/verify` | Public | Shadow guardian claim flow with 5-attempt OTP lockout. |
+| `GET` / `POST` | `/auth/export-data` & `/auth/delete-account` | Auth | GDPR data export & account deactivation. |
+
+### Tuitions & Sessions (`/api/v1/tuitions`) — `TEACHER`
+| Method | Endpoint | Notes |
+|---|---|---|
+| `POST` / `GET` | `/tuitions` | Create contract (auto-generates `tuitionCode` + shadow guardian) / list tuitions (bounded). |
+| `GET` / `PATCH` | `/tuitions/:id` | Get single tuition / update fields or `status` (`ACTIVE`, `PAUSED`, `ARCHIVED`). |
+| `POST` | `/tuitions/:id/archive` | Quit / End tuition (`status: ARCHIVED`). |
+| `POST` | `/tuitions/:id/record-payment` | Record payment & optionally advance billing cycle (transactional). |
+| `POST` | `/tuitions/:id/share-token` | Generate PIN-protected guardian share link. |
+| `GET` / `POST` | `/tuitions/:id/sessions/prefill` & `/sessions` | Next-Day Memory prefill / log session (blocked if `PAUSED` or `ARCHIVED`). |
+| `GET` / `PATCH` | `/tuitions/:id/sessions` & `/sessions/:sessionId` | Paginated session logs / edit session with audit trail. |
+
+### Public Directory, Guardian, Contact, Marketplace, Uploads, Admin & Cron
+* **Teachers (`/api/v1/teachers`)**: `GET /` (validated query filters), `GET /:identifier` (public resume + `trackRecord` + `anonymizedTuitions`), `PATCH /profile`, `POST /verification`.
+* **Guardian (`/api/v1/guardian`)**: `POST /view/:token/verify-pin` (rate-limited), `GET /view/:token` (includes `status`), `GET /tuitions` (`GUARDIAN`).
+* **Contact Requests (`/api/v1/contact-requests`)**: `POST /`, `GET /mine`, `GET /incoming` (includes `guardian.trust`, masks PII until `APPROVED`), `POST /:id/respond`, `GET /revealed/:teacherId`.
+* **Marketplace (`/api/v1/marketplace`)**: `GET /posts` (includes `author.trust`), `GET /posts/:id`, `POST /posts` (`GUARDIAN`), `GET /my-posts` (`GUARDIAN`), `PATCH /posts/:id/close` (`GUARDIAN`), `POST /posts/:id/apply` (`TEACHER`), `GET /my-applications` (`TEACHER`), `GET /posts/:id/applications` (`GUARDIAN`), `POST /applications/:id/respond` (`GUARDIAN`, transactional).
+* **Uploads (`/api/v1/uploads`)**: `POST /signature`, `POST /document` (MIME-validated, `authenticated` Cloudinary upload).
+* **Admin (`/api/v1/admin`)**: `GET /stats` (`$facet`), `GET /verifications`, `POST /verifications/:teacherId/review`, `GET /tuitions`, `GET / PATCH /config`, `GET /audit-logs`.
+* **Cron (`/api/v1/cron/flush-outbox`)**: `GET` endpoint (Bearer `CRON_SECRET` in production) to flush pending `EmailOutbox` emails.
 
 ---
 
-## 📡 Complete Backend API Endpoints Matrix
+## 🏗️ Project Structure
 
-All API endpoints are prefixed with `/api/v1` (configurable via `API_PREFIX`).
-
-### 1. Authentication & Account Management (`/api/v1/auth`)
-
-| Method | Endpoint | Access | Body Payload / Parameters | Response / Purpose |
-|---|---|---|---|---|
-| `POST` | `/auth/register` | Public | `{ name, email, phone, password, role: "TEACHER" \| "GUARDIAN" }` | Registers user with `PENDING_VERIFICATION` status, sends 6-digit OTP to email. |
-| `POST` | `/auth/verify-email` | Public | `{ email, otp, newPassword? }` | Verifies OTP (max 5 attempts), activates user, sets session cookies (`th_access_token`, `th_refresh_token`). |
-| `POST` | `/auth/resend-otp` | Public | `{ email }` | Generates fresh 6-digit OTP (60s cooldown) and dispatches email. |
-| `POST` | `/auth/login` | Public | `{ identifier, password }` | Authenticates via email or phone, checks Argon2 hash, handles unverified status, sets auth cookies. |
-| `POST` | `/auth/refresh` | Public | Cookie: `th_refresh_token` | Rotates refresh token with family reuse theft detection. Issues fresh access token. |
-| `POST` | `/auth/logout` | Public | None | Clears auth cookies and marks session revoked. |
-| `POST` | `/auth/logout-all` | Auth | None | Bumps `tokenVersion`, revoking all active sessions across all devices. |
-| `POST` | `/auth/forgot-password` | Public | `{ email }` | Generates secure token, emails password reset link (valid 1 hour). |
-| `POST` | `/auth/reset-password` | Public | `{ token, newPassword }` | Validates reset token, updates password, revokes existing sessions. |
-| `POST` | `/auth/change-password` | Auth | `{ currentPassword, newPassword }` | Changes password for logged-in user, revokes other sessions. |
-| `GET` | `/auth/me` | Auth | None | Returns currently authenticated user profile and roles. |
-| `POST` | `/auth/claim-guardian/start` | Public | `{ claimToken }` | Initiates shadow guardian account claim, sends OTP to guardian's email. |
-| `POST` | `/auth/claim-guardian/verify` | Public | `{ claimToken, otp, password }` | Verifies OTP, sets password, activates guardian account, links shadow tuitions. |
-| `GET` | `/auth/export-data` | Auth | None | GDPR self-service: exports full JSON dump of user profile, tuitions, sessions, and posts. |
-| `POST` | `/auth/delete-account` | Auth | `{ password }` | Irreversibly anonymizes user profile, archives active tuitions, suspends account. |
-
----
-
-### 2. Tuition Management (`/api/v1/tuitions`)
-
-| Method | Endpoint | Access | Body Payload / Parameters | Response / Purpose |
-|---|---|---|---|---|
-| `POST` | `/tuitions` | `TEACHER` | `{ title?, students: [{ name, classGrade, curriculum?, subjects[] }], scheduleConfig: { billingModel, targetDaysPerCycle, weeklyDays[], durationMinutes? }, monthlyFee, guardianName?, guardianPhone, guardianEmail? }` | Creates tuition agreement. Supports **Weekly Cycle** (`FIXED_WEEKLY`) and **Monthly Cycle** (`MONTHLY_CYCLE`), single or multiple students (same or different classes), initializes Cycle 1. |
-| `GET` | `/tuitions` | `TEACHER` | None | Returns list of all tuition contracts owned by the tutor. |
-| `GET` | `/tuitions/:id` | `TEACHER` | Param: `id` | Returns single tuition contract with students, schedule, current cycle, and payment history. |
-| `PATCH` | `/tuitions/:id` | `TEACHER` | `{ title?, status?, students?, scheduleConfig?, monthlyFee?, guardianName?, guardianPhone? }` | Updates tuition contract settings. |
-| `POST` | `/tuitions/:id/sessions` | `TEACHER` | `{ clientRequestId, sessionDate, sessionLocalDate, durationMinutes, sessionType, entries: [{ studentId, attendance, subject, topicsTaught?, homeworkAssigned?, previousHomeworkStatus? }], guardianVisibleRemarks? }` | Logs class session with Next-Day memory entries. Increments `completedDays`, checks cycle completion. |
-| `GET` | `/tuitions/:id/sessions` | `TEACHER` | Param: `id` | Returns paginated list of session logs for the tuition. |
-| `GET` | `/tuitions/:id/sessions/prefill` | `TEACHER` | Param: `id` | Retrieves "Next-Day Memory Prefill" from latest session (unfinished topics, assigned homework, next plan). |
-| `POST` | `/tuitions/:id/payments` | `TEACHER` | `{ amount, method: "CASH" \| "BKASH" \| "NAGAD" \| "BANK", reference?, note?, advanceToNextCycle? }` | Records tuition payment, updates `amountPaid` and `paymentStatus` (`PAID` / `PARTIAL`). Optionally rolls over to next cycle. |
-| `POST` | `/tuitions/:id/share-token` | `TEACHER` | `{ accessPin: "1234" }` | Generates secure direct transparency share link (`/guardian/view/[token]`) with 4-to-6 digit PIN protection. |
-| `POST` | `/tuitions/:id/invite-guardian` | `TEACHER` | `{ guardianEmail }` | Generates a 14-day claim invite token and emails the guardian an account activation link. |
-| `POST` | `/tuitions/:id/archive` | `TEACHER` | Param: `id` | Sets tuition status to `ARCHIVED`. |
-
----
-
-### 3. Guardian Transparency & Portal (`/api/v1/guardian`)
-
-| Method | Endpoint | Access | Body Payload / Parameters | Response / Purpose |
-|---|---|---|---|---|
-| `GET` | `/guardian/view/:token` | Public | None | Returns sanitized tuition tracking data if unlocked or indicates `requiresPin: true`. |
-| `POST` | `/guardian/view/:token/verify-pin` | Public | `{ pin: "1234" }` | Verifies 4-digit PIN against Argon2 hash. Unlocks session on cookie for 24 hours. Rate limited (5 attempts = 15m lockout). |
-| `GET` | `/guardian/tuitions` | `GUARDIAN` | None | Returns list of all linked tuition contracts for the authenticated guardian. |
-
----
-
-### 4. Teacher Directory & Public Profiles (`/api/v1/teachers`)
-
-| Method | Endpoint | Access | Query / Body Payload | Response / Purpose |
-|---|---|---|---|---|
-| `GET` | `/teachers` | Public | Query: `search`, `area`, `subject`, `minRate`, `maxRate`, `isVerified`, `page`, `limit` | Paginated public search directory of verified and active tutors. |
-| `GET` | `/teachers/:slug` | Public | Param: `slug` | Public profile for a specific tutor (name, institution, subjects, bio, experience, rate range). |
-| `GET` | `/teachers/profile/private` | `TEACHER` | None | Retrieves private profile of logged-in tutor (verification docs, address, WhatsApp number). |
-| `PATCH` | `/teachers/profile/private` | `TEACHER` | `{ isPublic?, institution?, department?, batchOrYear?, experienceYears?, bio?, subjectsOffered?, preferredAreas?, expectedRateRange?, whatsappNumber?, address? }` | Updates tutor public profile and private details. |
-| `POST` | `/teachers/profile/submit-verification` | `TEACHER` | None | Submits uploaded credentials for Admin review, moving status to `PENDING`. |
-
----
-
-### 5. Contact Access Requests (`/api/v1/contact-requests`)
-
-| Method | Endpoint | Access | Body Payload / Query | Response / Purpose |
-|---|---|---|---|---|
-| `POST` | `/contact-requests` | `GUARDIAN` | `{ teacherId, message, studentClassGrade?, subjects? }` | Guardian submits a contact request to view tutor's phone/WhatsApp. |
-| `GET` | `/contact-requests/mine` | `GUARDIAN` | None | Returns guardian's submitted requests and approved contact grants. |
-| `GET` | `/contact-requests/incoming` | `TEACHER` | None | Returns pending contact requests received by the tutor. |
-| `POST` | `/contact-requests/:id/respond` | `TEACHER` | `{ action: "APPROVE" \| "REJECT", rejectionReason? }` | Tutor approves or rejects contact request. Approval creates mutual `ContactGrant`. |
-
----
-
-### 6. Marketplace Tuition Board (`/api/v1/marketplace`)
-
-| Method | Endpoint | Access | Query / Body Payload | Response / Purpose |
-|---|---|---|---|---|
-| `GET` | `/marketplace/posts` | Public | Query: `search`, `area`, `subject`, `mode`, `minBudget`, `maxBudget`, `page`, `limit` | Publicly browses active tuition requirements. |
-| `GET` | `/marketplace/posts/:id` | Public | Param: `id` | Single requirement post details. |
-| `POST` | `/marketplace/posts` | `GUARDIAN` | `{ title, description, studentsInfo: [{ classGrade, curriculum?, subjects[] }], location: { area, city, mode }, daysPerWeek?, targetDaysPerMonth?, budgetAmount, genderPreference? }` | Guardian posts new tuition requirement on the board. |
-| `GET` | `/marketplace/my-posts` | `GUARDIAN` | None | Guardian views their own posted requirements and application counts. |
-| `PATCH` | `/marketplace/posts/:id/close` | `GUARDIAN` | Param: `id` | Closes requirement post from new applications. |
-| `POST` | `/marketplace/posts/:id/apply` | `TEACHER` | `{ pitchNote, proposedRate? }` | Tutor applies to a posted tuition requirement. |
-| `GET` | `/marketplace/my-applications` | `TEACHER` | None | Tutor views their submitted applications and status (`PENDING`, `ACCEPTED`, `REJECTED`). |
-| `GET` | `/marketplace/posts/:id/applications`| `GUARDIAN` | Param: `id` | Guardian views applicants for their requirement post. |
-| `POST` | `/marketplace/applications/:id/respond`| `GUARDIAN` | `{ action: "ACCEPT" \| "REJECT" }` | Guardian accepts or rejects tutor application. Acceptance generates mutual `ContactGrant`. |
-
----
-
-### 7. Document Uploads (`/api/v1/uploads`)
-
-| Method | Endpoint | Access | Form Data Payload | Response / Purpose |
-|---|---|---|---|---|
-| `POST` | `/uploads/document` | `TEACHER` | `multipart/form-data`: `file` (image/pdf, max 3MB), `docType: "NID" \| "STUDENT_ID" \| "CERTIFICATE"` | Uploads credential document to Cloudinary and saves reference in `TeacherPrivateProfile`. |
-
----
-
-### 8. Admin Command Center (`/api/v1/admin`)
-
-| Method | Endpoint | Access | Query / Body Payload | Response / Purpose |
-|---|---|---|---|---|
-| `GET` | `/admin/stats` | `ADMIN` | None | High-level analytics: total teachers, verified ratio, active contracts, total sessions. |
-| `GET` | `/admin/verifications` | `ADMIN` | None | Queue of teachers pending document verification with uploaded credentials. |
-| `POST` | `/admin/verifications/:teacherId/respond` | `ADMIN` | `{ action: "APPROVE" \| "REJECT", feedback? }` | Approves or rejects teacher verification badge. |
-| `GET` | `/admin/tuitions` | `ADMIN` | None | Platform-wide audit list of all tuition contracts and cycle statuses. |
-| `GET` | `/admin/config` | `ADMIN` | None | Retrieves system configuration (maintenance mode, rate limits). |
-| `PATCH` | `/admin/config` | `ADMIN` | `{ maintenanceMode?, maxGuardianRequestsPerDay? }` | Updates global system configuration. |
-| `GET` | `/admin/audit-logs` | `ADMIN` | Query: `page`, `limit`, `action` | Paginated system security and audit trail. |
-
----
-
-## 🧭 User Journeys & Step-by-Step Usage Flows
-
-### A. Teacher Setup & Verification Flow
-```mermaid
-flowchart LR
-    A["1. Register (/register)"] --> B["2. Verify OTP (/verify-email)"]
-    B --> C["3. Open Teacher Desk (/teacher)"]
-    C --> D["4. Upload Credentials (NID & Student ID)"]
-    D --> E["5. Admin Review & Verified Badge"]
-```
-1. Visit **`/register`**, toggle **"I am a Tutor"**, fill in name, email, Bangladeshi mobile (`017XXXXXXXX`), and password.
-2. Enter the 6-digit verification code received in email on **`/verify-email`**.
-3. Open the **Teacher Desk (`/teacher`)** and click **"My Profile"**.
-4. In the **Verification Docs** tab, drag and drop your **National ID / Birth Certificate** and **University Student ID** (max 3 MB each).
-5. Click **"Submit for Verification"**. The admin team reviews and awards the **Verified Tutor** badge.
-
----
-
-### B. Tuition Contract Creation Flow
-1. In the **Teacher Dashboard (`/teacher`)**, click **"Create New Tuition"**.
-2. **Add Students (Single or Multiple)**:
-   - Enter Student Full Name, Class / Grade (e.g. `Class 9`, `HSC`, `Class 7`), and Subjects.
-   - For siblings or small batches, click **"+ Add Student"** to add another student from the **same or a different class**.
-3. **Choose Schedule Model**:
-   - **Weekly Cycle**: Click `Weekly Cycle`, select the class days (e.g. `Sun`, `Tue`, `Thu`). The cycle target auto-calculates (e.g. 3 days/week = 12 classes/cycle).
-   - **Monthly Cycle**: Click `Monthly Cycle`, select or type target classes per cycle (e.g. `8d`, `12d`, `16d`, `24d`).
-4. Set the **Monthly Fee (BDT)** and enter the **Guardian's Name & Phone Number**.
-5. Click **"Save & Launch Cycle"**. Cycle 1 is initialized with 0 completed days.
-
----
-
-### C. Daily Class Session Logging & Next-Day Memory Flow
-1. On any active tuition card, click **"Log Daily Session"**.
-2. **Next-Day Memory Banner**: The modal automatically pre-fills with the unfinished topics and assigned homework from the previous class.
-3. **Multi-Student Attendance**: If the contract has multiple students, toggle attendance status (`Present`, `Absent`, `Late`) for each student individually.
-4. Input topics covered today, unfinished topics, new homework, and optional guardian remarks.
-5. Click **"Save & Advance Cycle"**. The cycle day counter increments automatically.
-
----
-
-### D. Guardian Direct Share Link & PIN Verification Flow
-```mermaid
-flowchart TD
-    Tutor["Tutor clicks 'Share Portal Link'"] --> Generate["Sets 4-digit PIN (e.g. 1234)"]
-    Generate --> Share["Generates /guardian/view/[token] link"]
-    Share --> Guardian["Guardian opens link on phone/browser"]
-    Guardian --> PINScreen["PIN Verification Screen"]
-    PINScreen --> Unlock["Enters 1234 & clicks 'Unlock Portal'"]
-    Unlock --> Dashboard["Instant View: Attendance, Progress, Homework & Payments"]
-```
-1. **Tutor Generates Link**:
-   - On the tuition card, click **"Share Portal Link"**.
-   - Set a 4-digit PIN (e.g., `1234`) and click **"Generate Share Link"**.
-   - Copy the link or click **"Share via WhatsApp"**. The generated link points to:
-     ```
-     https://<your-domain>/guardian/view/<token>
-     ```
-2. **Guardian Opens Link**:
-   - The guardian opens the link on any browser (no login required).
-   - They see the **Guardian PIN Verification** screen.
-   - They enter the 4-digit PIN provided by the tutor and click **"Unlock Portal"**.
-3. **Transparency Dashboard Unlocks**:
-   - Guardian views real-time progress: completed classes, upcoming schedule, daily topics, homework, tutor remarks, and payments.
-
----
-
-### E. Marketplace Tuition Board & Applications Flow
-1. **Guardian Posts**: Guardian goes to **`/marketplace/create`**, fills in student class, curriculum, subjects, location, days, budget, and submits.
-2. **Tutor Browses**: Tutors browse **`/marketplace`** with filters (Dhanmondi, Uttara, Class 10, English Medium, etc.).
-3. **Tutor Applies**: Tutor clicks **"Apply"** and submits their pitch and proposed rate.
-4. **Guardian Accepts**: Guardian views applicants in **`/guardian`**, reviews tutor profiles, and clicks **"Accept Tutor"**.
-5. **Mutual Contact Unlocked**: Both parties instantly receive mutual `ContactGrant`s revealing direct mobile and WhatsApp numbers.
-
----
-
-### F. Admin Command & Verification Center Flow
-1. Admin logs in with administrative credentials and visits **`/admin`**.
-2. **Verification Queue**: Review submitted tutor student IDs and National IDs.
-3. Click **"Approve"** to grant verified status, or **"Reject"** with custom feedback.
-4. **Tuition Audits**: Inspect live contract progress, payment statuses, and platform health.
-5. **System Controls**: Toggle platform-wide maintenance mode or configure daily guardian request limits.
-
----
-
-## 🏗️ Architecture & Decoupling
-
-TutorHub is designed as two standalone, decoupled services:
-
-```
+```text
 TutorHub/
-├── backend/                      # Express 5 & Mongoose API
-│   ├── api/index.ts              # Vercel serverless entry point
-│   ├── vercel.json               # Serverless rewrites configuration
+├── backend/
+│   ├── api/index.ts                # Vercel serverless entry
+│   ├── vercel.json                 # Serverless rewrites
 │   └── src/
-│       ├── config/               # DB connection pooling, CORS, Env
-│       ├── controllers/          # Route handlers
-│       ├── dtos/                 # Privacy-safe Data Transfer Objects
-│       ├── middlewares/          # Auth, CSRF, Rate limit, Validation
-│       ├── models/               # Mongoose schemas (Tuition, SessionLog, User, etc.)
-│       ├── routes/               # Modular Express routers
-│       ├── schemas/              # Zod validation schemas
-│       ├── services/             # Core transactions & Email outbox
-│       └── tests/                # Vitest test suites (60 tests)
-│
-├── frontend/                     # Next.js 16 (App Router + Turbopack)
-│   ├── next.config.ts            # Reverse proxy rewrites & Security headers
-│   ├── src/
-│   │   ├── app/                  # App Router pages (/teacher, /guardian, /admin, etc.)
-│   │   ├── components/           # Navbar, OtpInput, BottomNav, ThemeToggle
-│   │   ├── context/              # AuthContext & Session management
-│   │   └── lib/                  # Axios API client & error handler
-│
-└── README.md                     # Complete project documentation
+│       ├── config/                 # env, database, cors
+│       ├── controllers/            # auth, tuition, session, guardian, teacher, contact, marketplace, upload, admin
+│       ├── dtos/                   # Privacy-safe DTOs
+│       ├── middlewares/            # auth, csrf, rateLimit, validate, errorHandler
+│       ├── models/                 # User, Tuition, SessionLog, CycleHistory, ContactAccessRequest, ContactGrant, MarketplacePost, MarketplaceApplication, TeacherPrivateProfile, AuditLog, Notification, EmailOutbox, RefreshSession, SystemConfig
+│       ├── routes/                 # Modular Express 5 routers
+│       ├── schemas/                # Zod validation schemas
+│       ├── services/               # Business logic + trust.service.ts + email.service.ts
+│       ├── utils/                  # crypto, cookies, errors, sanitize, transaction
+│       └── tests/                  # Vitest suites
+├── frontend/
+│   ├── next.config.ts              # API rewrites & security headers (CSP, HSTS, X-Frame-Options)
+│   ├── public/                     # favicon.svg, icon.svg, llms.txt, llms-full.txt
+│   └── src/
+│       ├── proxy.ts                # Edge route protection (Next.js 16 convention)
+│       ├── app/                    # App Router pages, layouts, sitemap.ts, robots.ts, manifest.ts, not-found.tsx, error.tsx, loading.tsx
+│       ├── components/             # Navbar, BottomNav, Modal, ChangePasswordForm, OtpInput, ThemeToggle
+│       ├── context/                # AuthContext (+ getDashboardPath)
+│       ├── hooks/                  # useDebounce
+│       └── lib/                    # api (Axios + refresh mutex), errorHandler
+└── docs/                           # ARCHITECTURE.md, SECURITY.md, UPDATE_CHECKLIST.md, etc.
 ```
 
 ---
 
 ## ⚡ Local Development Setup
 
-### 1. Prerequisites
-- **Node.js** v20 or higher
-- **MongoDB** instance (local replica set or MongoDB Atlas)
+### Prerequisites
+- **Node.js** v20+
+- **MongoDB** (Atlas or local replica set; standalone local Mongo works via `withOptionalTransaction`)
 
-### 2. Backend Setup
+### 1. Backend
 ```bash
 cd backend
 npm install
-
-# Configure environment
 cp .env.example .env
-# Edit .env with your MONGODB_URI and JWT secrets
-
-# Run seed admin
+# Configure MONGODB_URI, JWT secrets, COOKIE_SECRET, ADMIN_PASSWORD, and Gmail App Password (SMTP_USER / SMTP_PASS)
 npm run seed:admin
-
-# Run test suite
-npm test
-
-# Start dev server (Port 5000)
-npm run dev
+npm run dev          # Starts on http://localhost:5000
 ```
 
-### 3. Frontend Setup
+### 2. Frontend
 ```bash
-cd ../frontend
+cd frontend
 npm install
-
-# Configure environment
 cp .env.example .env.local
 # Set NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1
-
-# Start dev server (Port 3000)
-npm run dev
+npm run dev          # Starts on http://localhost:3000
 ```
-
-Open **`http://localhost:3000`** in your browser.
 
 ---
 
-## 🌐 Production Deployment & Vercel Configuration
+## 🌐 Production Deployment (Vercel)
 
-### Backend Vercel Setup
-1. In your **Vercel Backend Project Settings**, configure the following environment variables:
+### Backend Environment Variables
+- `NODE_ENV=production`, `API_PREFIX=/api/v1`, `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `COOKIE_SECRET`
+- `CORS_ORIGIN=https://your-frontend.vercel.app`
+- `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_SECURE=true`, `SMTP_USER`, `SMTP_PASS` (16-char Google App Password), `EMAIL_FROM`
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
+- `CRON_SECRET` (optional Bearer secret for `/api/v1/cron/flush-outbox`)
 
-| Variable | Recommended Production Value | Description |
-|---|---|---|
-| `NODE_ENV` | `production` | Production environment flag |
-| `API_PREFIX` | `/api/v1` | Base route prefix |
-| `MONGODB_URI` | `mongodb+srv://...` | MongoDB Atlas replica set URI |
-| `JWT_ACCESS_SECRET` | 32+ character string | Token signing secret |
-| `JWT_REFRESH_SECRET` | 32+ character string | Refresh token signing secret |
-| `COOKIE_SECRET` | 32+ character string | Cookie signing secret |
-| `SMTP_HOST` | `smtp.gmail.com` | SMTP Server Host |
-| `SMTP_PORT` | `465` | Direct SSL/TLS port |
-| `SMTP_SECURE` | `true` | Direct TLS enabled |
-| `SMTP_USER` | `your-email@gmail.com` | Gmail account |
-| `SMTP_PASS` | `16-character-app-password` | Google App Password (without spaces) |
-| `EMAIL_FROM` | `TutorHub <noreply@tutorhub.com>` | Sender address |
-| `CORS_ORIGIN` | `https://your-frontend.vercel.app` | Frontend production origin |
-
-### Frontend Vercel Setup
-In your **Vercel Frontend Project Settings**, add:
-```
-BACKEND_INTERNAL_URL=https://<your-backend-project>.vercel.app
-```
-Next.js server-side rewrites will automatically proxy `/api/*` requests to your backend server-to-server, completely bypassing browser CORS restrictions.
+### Frontend Environment Variables
+- `BACKEND_INTERNAL_URL=https://your-backend.vercel.app`
+- `NEXT_PUBLIC_APP_URL=https://your-domain.com`
 
 ---
 
-## 🧪 Testing Matrix
-
-Backend test suites are powered by **Vitest** with in-memory replica sets (`mongodb-memory-server`):
+## 🧪 Testing & Verification
 
 ```bash
+# Backend typecheck, build & Vitest suite
 cd backend
+npm run typecheck
+npm run build
 npm test
-```
 
-### Verified Test Suites (60/60 Tests Passing):
-- **`src/tests/auth.test.ts` (7 tests)**: Registration, email verification, login, refresh rotation, family theft detection, lockout after failed attempts.
-- **`src/tests/tuition.test.ts` (10 tests)**: Single and multi-student tuitions (different and same classes), weekly vs monthly cycle creation, session logging with Next-Day memory, payment ledger, cycle rollover, and PIN share token generation.
-- **`src/tests/phase3.test.ts` (11 tests)**: Public directory filters, PIN verification, 15-minute brute-force lockout, sanitized guardian viewer, contact access requests.
-- **`src/tests/phase4.test.ts` (14 tests)**: Marketplace postings, tutor applications, mutual contact grants, admin KPIs, teacher verification queue, maintenance mode, and GDPR data export/deletion.
-- **`src/tests/middleware.test.ts` (10 tests)**: Rate limiting, CSRF protection header check, Argon2id hashing, and RBAC role guards.
-- **`src/tests/models.test.ts` (6 tests)**: Schema indexes, compound indexes, and sensitive field omission (`select: false`).
-- **`src/tests/health.test.ts` (2 tests)**: Liveness (`/healthz`) and readiness (`/readyz`) probes.
+# Frontend typecheck & production build
+cd ../frontend
+npx tsc --noEmit
+npm run build
+```
 
 ---
 

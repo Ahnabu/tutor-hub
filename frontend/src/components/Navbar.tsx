@@ -62,50 +62,50 @@ export const Navbar: React.FC = () => {
           </Link>
 
           {/* Desktop Navigation Links */}
-          <div className="hidden sm:flex items-center gap-4">
+          <div className="hidden sm:flex items-center gap-4 shrink-0">
             <Link
               href="/teachers"
-              className={`inline-flex items-center gap-1.5 text-xs font-semibold transition-colors ${
+              className={`inline-flex items-center gap-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                 pathname.startsWith('/teachers') ? 'text-emerald-400' : 'text-slate-300 hover:text-emerald-400'
               }`}
             >
               <span>Find Tutors</span>
-              <span className="px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-400 font-mono text-[10px] border border-emerald-500/20">
+              <span className="hidden lg:inline-block px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-400 font-mono text-[10px] border border-emerald-500/20">
                 Directory
               </span>
             </Link>
 
             <Link
               href="/marketplace"
-              className={`inline-flex items-center gap-1.5 text-xs font-semibold transition-colors ${
+              className={`inline-flex items-center gap-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                 pathname.startsWith('/marketplace') ? 'text-emerald-400' : 'text-slate-300 hover:text-emerald-400'
               }`}
             >
               <span>Tuition Board</span>
-              <span className="px-1.5 py-0.2 rounded bg-indigo-500/10 text-indigo-400 font-mono text-[10px] border border-indigo-500/20">
+              <span className="hidden lg:inline-block px-1.5 py-0.2 rounded bg-indigo-500/10 text-indigo-400 font-mono text-[10px] border border-indigo-500/20">
                 Live Feed
               </span>
             </Link>
           </div>
 
-          {/* Dynamic Breadcrumbs (Visible on Desktop for clean, consistent mobile navbar) */}
+          {/* Dynamic Breadcrumbs (Visible on lg+ to prevent tablet overlap) */}
           {breadcrumbs && (
             <nav
               aria-label="Breadcrumb navigation"
-              className="hidden md:flex items-center gap-1.5 text-xs text-slate-400"
+              className="hidden lg:flex items-center gap-1.5 text-xs text-slate-400 min-w-0 overflow-hidden"
             >
-              <span className="text-slate-600">|</span>
+              <span className="text-slate-600 shrink-0">|</span>
               {breadcrumbs.map((crumb, index) => {
                 const isLast = index === breadcrumbs.length - 1;
                 return (
                   <React.Fragment key={crumb.href}>
                     {index > 0 && <ChevronRight className="h-3 w-3 text-slate-600 shrink-0" />}
                     {isLast ? (
-                      <span className="text-slate-200 font-semibold">{crumb.label}</span>
+                      <span className="text-slate-200 font-semibold truncate max-w-[160px]">{crumb.label}</span>
                     ) : (
                       <Link
                         href={crumb.href}
-                        className="hover:text-emerald-400 transition-colors shrink-0"
+                        className="hover:text-emerald-400 transition-colors shrink-0 whitespace-nowrap"
                       >
                         {crumb.label}
                       </Link>

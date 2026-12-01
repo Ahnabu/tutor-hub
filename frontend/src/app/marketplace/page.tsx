@@ -22,8 +22,21 @@ import {
   CheckCircle2,
   X,
   ChevronDown,
+  ShieldCheck,
+  AlertTriangle,
 } from 'lucide-react';
 
+
+interface GuardianTrust {
+  totalPosts: number;
+  hiredCount: number;
+  activeTutorsCount: number;
+  pausedTutorsCount: number;
+  endedTuitionsCount: number;
+  shortTenureEndedCount: number;
+  turnoverLevel: 'NEW' | 'LOW' | 'MODERATE' | 'HIGH';
+  turnoverLabel: string;
+}
 
 interface IMarketplacePostItem {
   id: string;
@@ -48,6 +61,8 @@ interface IMarketplacePostItem {
   applicationCount: number;
   author: {
     name: string;
+    memberSince?: string;
+    trust?: GuardianTrust;
   };
 }
 
@@ -315,6 +330,32 @@ export default function MarketplacePage() {
                         <Users className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                         <span>{post.applicationCount} applicant(s)</span>
                       </div>
+                      {post.author?.trust && (
+                        <div className="pt-1 flex items-center justify-between gap-2 flex-wrap">
+                          <span
+                            title={`Posts: ${post.author.trust.totalPosts}, Active Tutors: ${post.author.trust.activeTutorsCount}, Ended: ${post.author.trust.endedTuitionsCount} (${post.author.trust.shortTenureEndedCount} under 30 days)`}
+                            className={`inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full border font-semibold ${
+                              post.author.trust.turnoverLevel === 'HIGH'
+                                ? 'bg-rose-500/10 text-rose-400 border-rose-500/20'
+                                : post.author.trust.turnoverLevel === 'MODERATE'
+                                ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                                : post.author.trust.turnoverLevel === 'LOW'
+                                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                                : 'bg-slate-800 text-slate-300 border-white/[0.06]'
+                            }`}
+                          >
+                            {post.author.trust.turnoverLevel === 'HIGH' ? (
+                              <AlertTriangle className="h-3 w-3 shrink-0" />
+                            ) : (
+                              <ShieldCheck className="h-3 w-3 shrink-0" />
+                            )}
+                            <span>{post.author.trust.turnoverLabel}</span>
+                          </span>
+                          <span className="text-[10px] font-mono text-slate-500">
+                            {post.author.trust.activeTutorsCount} active • {post.author.trust.endedTuitionsCount} ended
+                          </span>
+                        </div>
+                      )}
                     </div>
                   </div>
 

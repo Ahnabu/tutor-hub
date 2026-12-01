@@ -19,6 +19,7 @@ import {
   ConflictError,
   ForbiddenError,
 } from '../utils/errors.js';
+import { getGuardianTrustMap } from './trust.service.js';
 
 export class ContactService {
   /**
@@ -141,10 +142,14 @@ export class ContactService {
       .limit(100)
       .lean();
 
-    const guardianIds = [...new Set(requests.map((r) => r.requesterId.toString()))];
-    const guardians = await User.find({ _id: { $in: guardianIds } })
-      .select('name phone email avatarUrl')
-      .lean();
+    const guardianObjectIds = requests.map((r) => r.requesterId);
+    const guardianIds = [...new Set(guardianObjectIds.map((id) => id.toString()))];
+    const [guardians, trustMap] = await Promise.all([
+      User.find({ _id: { $in: guardianIds } })
+        .select('name phone email avatarUrl createdAt')
+        .lean(),
+      getGuardianTrustMap(guardianObjectIds),
+    ]);
     const guardianMap = new Map(guardians.map((g) => [g._id.toString(), g]));
 
     return requests.map((r) => {
@@ -162,6 +167,8 @@ export class ContactService {
               phone: isApproved ? guardian.phone : undefined,
               email: isApproved ? guardian.email : undefined,
               avatarUrl: guardian.avatarUrl,
+              memberSince: guardian.createdAt,
+              trust: trustMap.get(guardian._id.toString()),
             }
           : { name: 'Guardian' },
       };
