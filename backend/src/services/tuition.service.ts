@@ -157,12 +157,14 @@ export class TuitionService {
   }
 
   /**
-   * Retrieves all tuitions owned by a teacher
+   * Retrieves tuitions owned by a teacher with lean projection and optional pagination
    */
   static async getTeacherTuitions(
     teacherId: string,
-    status?: TuitionStatus
-  ): Promise<ITuition[]> {
+    status?: TuitionStatus,
+    page = 1,
+    limit = 50
+  ): Promise<{ tuitions: ITuition[]; total: number; page: number; totalPages: number }> {
     const filter: any = {
       teacherId: new mongoose.Types.ObjectId(teacherId),
       deletedAt: { $exists: false },
@@ -170,7 +172,27 @@ export class TuitionService {
     if (status) {
       filter.status = status;
     }
-    return Tuition.find(filter).sort({ updatedAt: -1 }).limit(100);
+
+    const safeLimit = Math.min(Math.max(limit, 1), 100);
+    const safePage = Math.max(page, 1);
+    const skip = (safePage - 1) * safeLimit;
+
+    const [tuitions, total] = await Promise.all([
+      Tuition.find(filter)
+        .select('-guardianAccess.shareTokenHash -guardianAccess.accessPinHash -__v')
+        .sort({ updatedAt: -1 })
+        .skip(skip)
+        .limit(safeLimit)
+        .lean(),
+      Tuition.countDocuments(filter),
+    ]);
+
+    return {
+      tuitions: tuitions as unknown as ITuition[],
+      total,
+      page: safePage,
+      totalPages: Math.ceil(total / safeLimit),
+    };
   }
 
   /**
