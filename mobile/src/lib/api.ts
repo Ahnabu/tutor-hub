@@ -161,6 +161,71 @@ export const authApi = {
       skipAuth: true,
     });
   },
+  register(payload: {
+    name: string;
+    email: string;
+    phone: string;
+    password: string;
+    role: 'TEACHER' | 'GUARDIAN';
+  }) {
+    return apiRequest<{ data: { message: string; email: string } }>(
+      '/auth/register',
+      {
+        method: 'POST',
+        body: payload,
+        skipAuth: true,
+      }
+    );
+  },
+  verifyEmail(email: string, otp: string) {
+    return apiRequest<{
+      data: { user: IUser; accessToken: string; refreshToken?: string };
+    }>('/auth/verify-email', {
+      method: 'POST',
+      body: { email, otp },
+      skipAuth: true,
+    });
+  },
+  resendOtp(email: string) {
+    return apiRequest<{ data: { message: string } }>('/auth/resend-otp', {
+      method: 'POST',
+      body: { email },
+      skipAuth: true,
+    });
+  },
+  forgotPassword(email: string) {
+    return apiRequest<{ data: { message: string } }>('/auth/forgot-password', {
+      method: 'POST',
+      body: { email },
+      skipAuth: true,
+    });
+  },
+  resetPassword(token: string, newPassword: string) {
+    return apiRequest<{ data: { message: string } }>('/auth/reset-password', {
+      method: 'POST',
+      body: { token, newPassword },
+      skipAuth: true,
+    });
+  },
+  claimStart(claimToken: string) {
+    return apiRequest<{ data: { message: string; maskedDestination?: string } }>(
+      '/auth/claim-guardian/start',
+      {
+        method: 'POST',
+        body: { claimToken },
+        skipAuth: true,
+      }
+    );
+  },
+  claimVerify(claimToken: string, otp: string, password: string) {
+    return apiRequest<{
+      data: { user: IUser; accessToken: string; refreshToken?: string };
+    }>('/auth/claim-guardian/verify', {
+      method: 'POST',
+      body: { claimToken, otp, password },
+      skipAuth: true,
+    });
+  },
   getMe() {
     return apiRequest<{ data: { user: IUser } }>('/auth/me');
   },

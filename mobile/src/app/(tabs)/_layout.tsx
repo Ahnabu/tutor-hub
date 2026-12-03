@@ -1,11 +1,13 @@
 import React from 'react';
 import { useColorScheme } from 'react-native';
 import { Tabs } from 'expo-router';
-import { BookOpen, User } from 'lucide-react-native';
+import { BookOpen, Home, User } from 'lucide-react-native';
+import { useAuth } from '@/context/AuthContext';
 
 export default function TabsLayout() {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const { isAuthenticated } = useAuth();
 
   return (
     <Tabs
@@ -27,16 +29,25 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen
+        name="home"
+        options={{
+          title: 'Home',
+          headerTitle: 'TutorHub',
+          tabBarIcon: ({ color, size }) => <Home size={size} color={color} />,
+        }}
+      />
+      <Tabs.Screen
         name="index"
         options={{
           title: 'Tuitions',
+          href: isAuthenticated ? '/(tabs)' : null,
           tabBarIcon: ({ color, size }) => <BookOpen size={size} color={color} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
-          title: 'Profile',
+          title: isAuthenticated ? 'Profile' : 'Account',
           tabBarIcon: ({ color, size }) => <User size={size} color={color} />,
         }}
       />

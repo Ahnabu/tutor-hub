@@ -1,7 +1,7 @@
 import '../global.css';
 
-import React, { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Alert, useColorScheme } from 'react-native';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -9,6 +9,11 @@ import { QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { queryPersister } from '@/lib/storage';
+import {
+  checkForAppUpdate,
+  dismissReleasePrompt,
+  openUpdateDownload,
+} from '@/lib/updates';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -16,29 +21,75 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 1000 * 60 * 5,
-      gcTime: 1000 * 60 * 60 * 24, // Keep offline cache for 24h in MMKV
+      gcTime: 1000 * 60 * 60 * 24,
       retry: 1,
     },
   },
 });
 
+const AUTH_ROUTES = new Set([
+  'login',
+  'register',
+  'verify-email',
+  'forgot-password',
+  'reset-password',
+  'claim-guardian',
+]);
+
 function RootNavigator() {
   const { isHydrated, isAuthenticated } = useAuth();
   const segments = useSegments();
   const router = useRouter();
+  const hasCheckedUpdate = useRef(false);
+  const lastAuthState = useRef<boolean | null>(null);
 
   useEffect(() => {
     if (!isHydrated) return;
 
     SplashScreen.hideAsync().catch(() => {});
 
-    const inAuthScreen = segments[0] === 'login';
-    if (!isAuthenticated && !inAuthScreen) {
-      router.replace('/login');
-    } else if (isAuthenticated && inAuthScreen) {
+    const rootSegment = segments[0] as string | undefined;
+    const inAuthScreen = rootSegment ? AUTH_ROUTES.has(rootSegment) : false;
+    const prevAuth = lastAuthState.current;
+    lastAuthState.current = isAuthenticated;
+
+    // If user just signed in or booted authenticated on an auth screen -> go to Tuitions
+    if (isAuthenticated && (inAuthScreen || prevAuth === null)) {
       router.replace('/(tabs)');
+    } else if (!isAuthenticated && prevAuth === null && !inAuthScreen) {
+      // Guest boot -> land on Home page
+      router.replace('/(tabs)/home');
+    } else if (!isAuthenticated && prevAuth === true) {
+      // Just signed out -> return to Home
+      router.replace('/(tabs)/home');
     }
   }, [isHydrated, isAuthenticated, segments, router]);
+
+  useEffect(() => {
+    if (!isHydrated || hasCheckedUpdate.current) return;
+    hasCheckedUpdate.current = true;
+
+    checkForAppUpdate().then((info) => {
+      if (!info?.hasUpdate) return;
+      Alert.alert(
+        'Update Available',
+        `A newer version of TutorHub (${info.latestTag}) is available. Download and install the latest APK?`,
+        [
+          {
+            text: 'Later',
+            style: 'cancel',
+            onPress: () => dismissReleasePrompt(info.publishedAt),
+          },
+          {
+            text: 'Update Now',
+            onPress: () => {
+              void openUpdateDownload(info.downloadUrl);
+            },
+          },
+        ]
+      );
+    });
+  }, [isHydrated]);
 
   if (!isHydrated) {
     return null;
@@ -46,8 +97,12 @@ function RootNavigator() {
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="login" />
       <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="login" options={{ headerShown: true, title: 'Sign In' }} />
+      <Stack.Screen name="register" options={{ headerShown: true, title: 'Create Account' }} />
+      <Stack.Screen name="verify-email" options={{ headerShown: true, title: 'Verify Email' }} />
+      <Stack.Screen name="forgot-password" options={{ headerShown: true, title: 'Reset Password' }} />
+      <Stack.Screen name="claim-guardian" options={{ headerShown: true, title: 'Claim Guardian Account' }} />
       <Stack.Screen
         name="tuition/[id]"
         options={{ headerShown: true, title: 'Tuition Details' }}

@@ -12,6 +12,54 @@ export const loginSchema = z.object({
 
 export type LoginFormValues = z.infer<typeof loginSchema>;
 
+const strongPassword = z
+  .string()
+  .min(8, 'Password must be at least 8 characters')
+  .regex(/[A-Z]/, 'Must contain at least one uppercase letter')
+  .regex(/[0-9]/, 'Must contain at least one number')
+  .regex(/[^A-Za-z0-9]/, 'Must contain at least one special character');
+
+export const registerSchema = z.object({
+  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100),
+  email: z.string().trim().email('Valid email is required').toLowerCase(),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^(\+?880|0)?1[3-9]\d{8}$/, 'Valid Bangladeshi mobile number required (e.g. 017XXXXXXXX)'),
+  password: strongPassword,
+  role: z.enum(['TEACHER', 'GUARDIAN']),
+});
+
+export type RegisterFormValues = z.infer<typeof registerSchema>;
+
+export const verifyEmailSchema = z.object({
+  email: z.string().trim().email('Valid email is required').toLowerCase(),
+  otp: z.string().trim().length(6, 'Verification code must be 6 digits'),
+});
+
+export type VerifyEmailFormValues = z.infer<typeof verifyEmailSchema>;
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().email('Valid email is required').toLowerCase(),
+});
+
+export type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
+
+export const resetPasswordSchema = z.object({
+  token: z.string().trim().min(10, 'Reset token is required'),
+  newPassword: strongPassword,
+});
+
+export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>;
+
+export const claimGuardianSchema = z.object({
+  claimToken: z.string().trim().min(10, 'Claim token is required'),
+  otp: z.string().trim().length(6, 'Verification code must be 6 digits'),
+  password: strongPassword,
+});
+
+export type ClaimGuardianFormValues = z.infer<typeof claimGuardianSchema>;
+
 export const sessionEntryFormSchema = z.object({
   studentId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid student ID'),
   attendance: z.enum(['PRESENT', 'ABSENT', 'LATE']).default('PRESENT'),

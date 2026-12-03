@@ -13,12 +13,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, EyeOff, GraduationCap, Lock, Mail } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
 import { authApi, ApiError } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { loginSchema, type LoginFormValues } from '@/schemas';
 
 export default function LoginScreen() {
   const { signIn } = useAuth();
+  const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -168,6 +170,19 @@ export default function LoginScreen() {
                 <Text className="text-base font-semibold text-white">Sign In</Text>
               )}
             </Pressable>
+
+            <View className="mt-4 flex-row items-center justify-between">
+              <Pressable onPress={() => router.push('/forgot-password')}>
+                <Text className="text-xs font-medium text-indigo-accent dark:text-indigo-bright">
+                  Forgot password?
+                </Text>
+              </Pressable>
+              <Pressable onPress={() => router.push('/register')}>
+                <Text className="text-xs font-semibold text-emerald-accent dark:text-emerald-bright">
+                  Create account
+                </Text>
+              </Pressable>
+            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
