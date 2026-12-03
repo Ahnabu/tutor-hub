@@ -7,6 +7,9 @@ import { IUser } from '../models/User.js';
 import { env } from '../config/env.js';
 
 
+const isMobileClient = (req: Request): boolean =>
+  req.headers['x-client-type'] === 'mobile';
+
 export class AuthController {
   static async register(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
@@ -35,6 +38,7 @@ export class AuthController {
         data: {
           user: result.user,
           accessToken: result.accessToken,
+          ...(isMobileClient(req) ? { refreshToken: result.refreshToken } : {}),
         },
       });
     } catch (error) {
@@ -67,6 +71,7 @@ export class AuthController {
         data: {
           user: result.user,
           accessToken: result.accessToken,
+          ...(isMobileClient(req) ? { refreshToken: result.refreshToken } : {}),
         },
       });
     } catch (error) {
@@ -93,6 +98,7 @@ export class AuthController {
         data: {
           user: result.user,
           accessToken: result.accessToken,
+          ...(isMobileClient(req) ? { refreshToken: result.refreshToken } : {}),
         },
       });
     } catch (error) {
@@ -102,7 +108,7 @@ export class AuthController {
 
   static async logout(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const token = req.cookies?.[REFRESH_TOKEN_COOKIE];
+      const token = req.cookies?.[REFRESH_TOKEN_COOKIE] || req.body?.refreshToken;
       await AuthService.logout(token);
       clearAuthCookies(res);
       res.status(200).json({ data: { message: 'Logged out successfully' } });
@@ -174,6 +180,7 @@ export class AuthController {
         data: {
           user: result.user,
           accessToken: result.accessToken,
+          ...(isMobileClient(req) ? { refreshToken: result.refreshToken } : {}),
         },
       });
     } catch (error) {

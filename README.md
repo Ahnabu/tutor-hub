@@ -20,7 +20,8 @@
 6. [Project Structure](#-project-structure)
 7. [Local Development Setup](#-local-development-setup)
 8. [Production Deployment (Vercel)](#-production-deployment-vercel)
-9. [Testing](#-testing)
+9. [Mobile App (Android)](#-mobile-app-android)
+10. [Testing](#-testing)
 
 ---
 
@@ -256,7 +257,35 @@ npm test
 cd ../frontend
 npx tsc --noEmit
 npm run build
+
+# Mobile typecheck, lint & production Android bundle
+cd ../mobile
+npx tsc --noEmit
+npm run lint
+npx expo export --platform android
 ```
+
+---
+
+## 📱 Mobile App (Android)
+
+TutorHub includes a standalone **Expo (React Native + Hermes + New Architecture)** mobile app in `./mobile` with `expo-secure-store` token storage, MMKV offline query caching, `FlashList`, and R8 release shrinking.
+
+### Scan to Download (Android APK)
+
+<p align="center">
+  <img src="./docs/tutorhub-apk-qr.svg" alt="Scan QR code to download TutorHub Android APK" width="220" />
+</p>
+
+- **Direct Download:** [Download `tutorhub.apk` (Latest Release)](https://github.com/Ahnabu/tutor-hub/releases/latest/download/tutorhub.apk)
+- **Automated Builds:** Pushing changes in `mobile/` triggers [`.github/workflows/mobile-android.yml`](./.github/workflows/mobile-android.yml), which builds `tutorhub.apk` and publishes it to the `mobile-latest` GitHub Release.
+- **EAS Cloud Build (Optional):**
+  ```bash
+  cd mobile
+  npx eas-cli login
+  npx eas-cli build -p android --profile preview      # Direct sideloadable APK
+  npx eas-cli build -p android --profile production   # Play Store AAB with R8 shrinking
+  ```
 
 ---
 

@@ -27,8 +27,12 @@ export const csrfProtection = (req: Request, _res: Response, next: NextFunction)
     );
   }
 
-  // 2. Origin / Referer validation in production
-  if (env.NODE_ENV === 'production') {
+  // 2. Origin / Referer validation in production (skip for native mobile / Bearer token clients)
+  const isMobileOrBearer =
+    req.headers['x-client-type'] === 'mobile' ||
+    req.headers.authorization?.startsWith('Bearer ');
+
+  if (env.NODE_ENV === 'production' && !isMobileOrBearer) {
     let sourceOrigin = req.headers.origin;
     if (!sourceOrigin && req.headers.referer) {
       try {
