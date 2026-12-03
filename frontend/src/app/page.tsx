@@ -29,6 +29,7 @@ import {
   Clock,
   Shield,
   Smartphone,
+  Download,
 } from 'lucide-react';
 
 export default function Home() {
@@ -624,6 +625,57 @@ export default function Home() {
                 </div>
               );
             })}
+          </div>
+        </section>
+
+        {/* ==================================================================== */}
+        {/* SECTION 5.5: ANDROID MOBILE APP DOWNLOAD & QR CODE */}
+        {/* ==================================================================== */}
+        <section id="mobile-app" className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="p-6 sm:p-10 rounded-2xl sm:rounded-3xl bg-slate-900/75 border border-emerald-500/20 backdrop-blur-xl flex flex-col md:flex-row items-center justify-between gap-8 shadow-2xl">
+            <div className="space-y-4 max-w-xl text-center md:text-left">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-xs font-mono font-semibold">
+                <Smartphone className="h-3.5 w-3.5" />
+                <span>TutorHub Android App (v1.0)</span>
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                Log Sessions &amp; Track Tuitions On the Go
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Scan the QR code with your phone camera or tap the download button below to install
+                the native Android app—built with offline MMKV caching, Next-Day Memory prefill,
+                and hardware-backed SecureStore authentication.
+              </p>
+
+              <div className="flex flex-col sm:flex-row items-center justify-center md:justify-start gap-3 pt-1">
+                <a
+                  href="https://github.com/Ahnabu/tutor-hub/releases/latest/download/tutorhub.apk"
+                  download="tutorhub.apk"
+                  className="w-full sm:w-auto h-11 px-6 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition-all whitespace-nowrap"
+                >
+                  <Download className="h-4 w-4 shrink-0" />
+                  <span>Download Android APK</span>
+                </a>
+                <span className="text-[11px] font-mono text-slate-400">
+                  Android 8.0+ • Direct Release APK
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-col items-center gap-2.5 shrink-0">
+              <div className="p-3 rounded-2xl bg-white shadow-xl border border-white/20">
+                <img
+                  src="/tutorhub-apk-qr.svg"
+                  alt="Scan QR code to download TutorHub Android APK"
+                  width={168}
+                  height={168}
+                  className="w-40 h-40 sm:w-44 sm:h-44 block"
+                />
+              </div>
+              <span className="text-[11px] font-mono text-slate-400">
+                Scan to download APK
+              </span>
+            </div>
           </div>
         </section>
 
