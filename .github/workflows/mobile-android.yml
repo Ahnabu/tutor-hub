@@ -1,0 +1,73 @@
+name: Build & Release Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - feat/mobile-app
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/mobile-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Prebuild Android native project
+        run: npx expo prebuild --platform android --clean
+
+      - name: Build Release APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk tutorhub.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tutorhub-android-apk
+          path: mobile/tutorhub.apk
+
+      - name: Publish to Latest GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mobile-latest
+          name: TutorHub Mobile (Android APK)
+          body: |
+            Latest TutorHub Android APK built from `${{ github.ref_name }}` (`${{ github.sha }}`).
+            Scan the QR code in `README.md` or download `tutorhub.apk` directly.
+          files: mobile/tutorhub.apk
+          make_latest: true

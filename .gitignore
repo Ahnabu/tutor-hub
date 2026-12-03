@@ -41,3 +41,9 @@ Thumbs.db
 # Database / Storage
 mongo-data/
 .mailpit/
+
+# AI Agent skills & instructions
+.agents/
+skills-lock.json
+AGENTS.md
+**/AGENTS.md
