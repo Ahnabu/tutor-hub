@@ -1,7 +1,7 @@
 import React from 'react';
 import { useColorScheme } from 'react-native';
 import { Tabs } from 'expo-router';
-import { BookOpen, Home, User } from 'lucide-react-native';
+import { BookOpen, GraduationCap, Home, ShoppingBag, User } from 'lucide-react-native';
 import { useAuth } from '@/context/AuthContext';
 
 export default function TabsLayout() {
@@ -34,6 +34,26 @@ export default function TabsLayout() {
           title: 'Home',
           headerTitle: 'TutorHub',
           tabBarIcon: ({ color, size }) => <Home size={size} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="teachers"
+        options={{
+          title: 'Tutors',
+          headerTitle: 'Verified Tutors',
+          tabBarIcon: ({ color, size }) => (
+            <GraduationCap size={size} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="marketplace"
+        options={{
+          title: 'Board',
+          headerTitle: 'Live Tuition Board',
+          tabBarIcon: ({ color, size }) => (
+            <ShoppingBag size={size} color={color} />
+          ),
         }}
       />
       <Tabs.Screen

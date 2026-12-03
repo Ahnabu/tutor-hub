@@ -95,6 +95,28 @@ export default function HomeScreen() {
         )}
       </View>
 
+      {/* Quick Browse Links */}
+      <View className="mt-4 flex-row gap-3">
+        <Pressable
+          onPress={() => router.push('/(tabs)/teachers')}
+          className="flex-1 flex-row items-center justify-center rounded-2xl border border-slate-200 bg-surface p-3.5 active:opacity-80 dark:border-slate-800 dark:bg-surface-dark"
+        >
+          <GraduationCap size={16} color="#059669" />
+          <Text className="ml-2 text-xs font-bold text-slate-800 dark:text-slate-100">
+            Browse Tutors
+          </Text>
+        </Pressable>
+        <Pressable
+          onPress={() => router.push('/(tabs)/marketplace')}
+          className="flex-1 flex-row items-center justify-center rounded-2xl border border-slate-200 bg-surface p-3.5 active:opacity-80 dark:border-slate-800 dark:bg-surface-dark"
+        >
+          <ShoppingBag size={16} color="#4f46e5" />
+          <Text className="ml-2 text-xs font-bold text-slate-800 dark:text-slate-100">
+            Tuition Board
+          </Text>
+        </Pressable>
+      </View>
+
       {/* Trust KPIs */}
       <View className="mt-4 flex-row gap-3">
         <View className="flex-1 rounded-2xl border border-slate-200 bg-surface p-3.5 dark:border-slate-800 dark:bg-surface-dark">

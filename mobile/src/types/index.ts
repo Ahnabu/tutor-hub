@@ -128,3 +128,78 @@ export interface Pagination {
   page: number;
   totalPages: number;
 }
+
+export interface PublicTeacher {
+  id: string;
+  name: string;
+  avatarUrl?: string;
+  institution?: string;
+  department?: string;
+  batchOrYear?: string;
+  experienceYears?: number;
+  bio?: string;
+  subjectsOffered: string[];
+  preferredAreas: string[];
+  expectedRateRange?: string;
+  isVerifiedTutor: boolean;
+  slug?: string;
+}
+
+export interface AnonymizedTuition {
+  id: string;
+  status: TuitionStatus;
+  classGrades: string[];
+  curriculums: string[];
+  subjects: string[];
+  billingModel?: string;
+  cycleNumber: number;
+  completedDays: number;
+  targetDaysPerCycle: number;
+  startedAt: string;
+}
+
+export interface PublicTeacherDetail extends PublicTeacher {
+  trackRecord: {
+    activeTuitionsCount: number;
+    pausedTuitionsCount: number;
+    completedTuitionsCount: number;
+    totalSessionsLogged: number;
+    totalCyclesCompleted: number;
+  };
+  anonymizedTuitions: AnonymizedTuition[];
+}
+
+export type TeachingMode = 'IN_PERSON' | 'ONLINE' | 'HYBRID';
+export type TrustRiskLevel = 'HIGH' | 'MODERATE' | 'LOW' | 'NEW';
+
+export interface GuardianTrustSummary {
+  riskLevel: TrustRiskLevel;
+  label: string;
+  activeTutorsCount: number;
+  endedTutorsCount: number;
+}
+
+export interface MarketplacePost {
+  _id: string;
+  id?: string;
+  title: string;
+  description: string;
+  studentsInfo: {
+    classGrade: string;
+    curriculum?: string;
+    subjects: string[];
+  }[];
+  location: {
+    area: string;
+    city: string;
+    mode: TeachingMode;
+  };
+  daysPerWeek?: number;
+  targetDaysPerMonth?: number;
+  budgetAmount: number;
+  genderPreference: 'MALE' | 'FEMALE' | 'ANY';
+  status: 'OPEN' | 'HIRED' | 'CLOSED' | 'EXPIRED';
+  guardianTrust?: GuardianTrustSummary;
+  createdAt: string;
+}
+

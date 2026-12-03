@@ -103,6 +103,12 @@ function RootNavigator() {
       <Stack.Screen name="verify-email" options={{ headerShown: true, title: 'Verify Email' }} />
       <Stack.Screen name="forgot-password" options={{ headerShown: true, title: 'Reset Password' }} />
       <Stack.Screen name="claim-guardian" options={{ headerShown: true, title: 'Claim Guardian Account' }} />
+      <Stack.Screen name="teachers/[slug]" options={{ headerShown: true, title: 'Tutor Resume' }} />
+      <Stack.Screen name="marketplace/[id]" options={{ headerShown: true, title: 'Tuition Requirement' }} />
+      <Stack.Screen
+        name="marketplace/create"
+        options={{ headerShown: true, title: 'Post Tuition Requirement', presentation: 'modal' }}
+      />
       <Stack.Screen
         name="tuition/[id]"
         options={{ headerShown: true, title: 'Tuition Details' }}

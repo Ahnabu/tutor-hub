@@ -80,3 +80,30 @@ export const createSessionFormSchema = z.object({
 });
 
 export type CreateSessionFormValues = z.infer<typeof createSessionFormSchema>;
+
+export const applyMarketplaceSchema = z.object({
+  message: z
+    .string()
+    .trim()
+    .min(5, 'Application pitch must be at least 5 characters')
+    .max(1000),
+});
+
+export type ApplyMarketplaceFormValues = z.infer<typeof applyMarketplaceSchema>;
+
+export const createMarketplacePostSchema = z.object({
+  title: z.string().trim().min(5, 'Title must be at least 5 characters').max(150),
+  description: z.string().trim().min(10, 'Description must be at least 10 characters').max(2000),
+  classGrade: z.string().trim().min(1, 'Class / Grade is required'),
+  curriculum: z.string().trim().optional(),
+  subjectsText: z.string().trim().min(1, 'Enter at least one subject (comma-separated)'),
+  area: z.string().trim().min(2, 'Area is required'),
+  city: z.string().trim().default('Dhaka'),
+  mode: z.enum(['IN_PERSON', 'ONLINE', 'HYBRID']).default('IN_PERSON'),
+  daysPerWeek: z.coerce.number().int().min(1).max(7).default(3),
+  budgetAmount: z.coerce.number().min(500, 'Minimum budget is 500 BDT'),
+  genderPreference: z.enum(['MALE', 'FEMALE', 'ANY']).default('ANY'),
+});
+
+export type CreateMarketplacePostFormValues = z.infer<typeof createMarketplacePostSchema>;
+
