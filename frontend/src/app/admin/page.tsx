@@ -21,6 +21,9 @@ import {
   BookOpen,
   Activity,
   Lock,
+  Search,
+  Ban,
+  RotateCcw,
 } from 'lucide-react';
 
 interface IAdminStats {
@@ -99,20 +102,38 @@ interface IAuditLogItem {
   };
 }
 
+interface IAdminUser {
+  id: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  roles: string[];
+  accountStatus: string;
+  suspensionReason?: string;
+  isVerifiedTutor?: boolean;
+  createdAt: string;
+}
+
 export default function AdminDashboardPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
-  const [activeTab, setActiveTab] = useState<'VERIFICATIONS' | 'TUITIONS' | 'CONFIG' | 'LOGS'>(
+  const [activeTab, setActiveTab] = useState<'VERIFICATIONS' | 'USERS' | 'TUITIONS' | 'CONFIG' | 'LOGS'>(
     'VERIFICATIONS'
   );
 
   const [stats, setStats] = useState<IAdminStats | null>(null);
   const [verifications, setVerifications] = useState<IPendingVerification[]>([]);
   const [tuitions, setTuitions] = useState<ITuitionAudit[]>([]);
+  const [users, setUsers] = useState<IAdminUser[]>([]);
   const [config, setConfig] = useState<ISystemConfig | null>(null);
   const [logs, setLogs] = useState<IAuditLogItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [tuitionsLoading, setTuitionsLoading] = useState(false);
   const [tuitionsLoaded, setTuitionsLoaded] = useState(false);
+  const [tuitionFilter, setTuitionFilter] = useState<'ALL' | 'ACTIVE' | 'PAUSED' | 'ARCHIVED'>('ALL');
+  const [usersLoading, setUsersLoading] = useState(false);
+  const [usersLoaded, setUsersLoaded] = useState(false);
+  const [userSearch, setUserSearch] = useState('');
+  const [userRoleFilter, setUserRoleFilter] = useState<'ALL' | 'TEACHER' | 'GUARDIAN'>('ALL');
   const [logsLoading, setLogsLoading] = useState(false);
   const [logsLoaded, setLogsLoaded] = useState(false);
 
@@ -144,10 +165,12 @@ export default function AdminDashboardPage() {
     }
   }, []);
 
-  const fetchTuitionAudits = useCallback(async () => {
+  const fetchTuitionAudits = useCallback(async (statusOverride?: string) => {
     try {
       setTuitionsLoading(true);
-      const res = await api.get('/admin/tuitions');
+      const status = statusOverride ?? tuitionFilter;
+      const qs = status !== 'ALL' ? `?status=${status}` : '';
+      const res = await api.get(`/admin/tuitions${qs}`);
       if (res.data?.success) setTuitions(res.data.data.tuitions);
       setTuitionsLoaded(true);
     } catch {
@@ -155,7 +178,26 @@ export default function AdminDashboardPage() {
     } finally {
       setTuitionsLoading(false);
     }
-  }, []);
+  }, [tuitionFilter]);
+
+  const fetchUsers = useCallback(async (searchOverride?: string, roleOverride?: string) => {
+    try {
+      setUsersLoading(true);
+      const params = new URLSearchParams();
+      const s = searchOverride ?? userSearch;
+      const r = roleOverride ?? userRoleFilter;
+      if (s.trim()) params.set('search', s.trim());
+      if (r !== 'ALL') params.set('role', r);
+      const qs = params.toString();
+      const res = await api.get(`/admin/users${qs ? `?${qs}` : ''}`);
+      if (res.data?.success) setUsers(res.data.data.users);
+      setUsersLoaded(true);
+    } catch {
+      toast.error('Could not load users.');
+    } finally {
+      setUsersLoading(false);
+    }
+  }, [userSearch, userRoleFilter]);
 
   const fetchLogs = useCallback(async () => {
     try {
@@ -177,9 +219,57 @@ export default function AdminDashboardPage() {
   }, [isAuthenticated, user, fetchAdminData]);
 
   useEffect(() => {
+    if (activeTab === 'USERS' && !usersLoaded && !usersLoading) fetchUsers();
     if (activeTab === 'TUITIONS' && !tuitionsLoaded && !tuitionsLoading) fetchTuitionAudits();
     if (activeTab === 'LOGS' && !logsLoaded && !logsLoading) fetchLogs();
-  }, [activeTab, tuitionsLoaded, tuitionsLoading, logsLoaded, logsLoading, fetchTuitionAudits, fetchLogs]);
+  }, [
+    activeTab,
+    usersLoaded,
+    usersLoading,
+    fetchUsers,
+    tuitionsLoaded,
+    tuitionsLoading,
+    logsLoaded,
+    logsLoading,
+    fetchTuitionAudits,
+    fetchLogs,
+  ]);
+
+  const handleToggleUserStatus = async (targetUser: IAdminUser) => {
+    const nextStatus = targetUser.accountStatus === 'SUSPENDED' ? 'ACTIVE' : 'SUSPENDED';
+    try {
+      const res = await api.patch(`/admin/users/${targetUser.id}/status`, {
+        accountStatus: nextStatus,
+        suspensionReason: nextStatus === 'SUSPENDED' ? 'Suspended by administrator' : undefined,
+      });
+      if (res.data?.success) {
+        toast.success(
+          nextStatus === 'SUSPENDED'
+            ? `${targetUser.name} suspended.`
+            : `${targetUser.name} reactivated.`
+        );
+        fetchUsers();
+      }
+    } catch (err: any) {
+      toast.error(err.response?.data?.error?.message || 'Could not update user status.');
+    }
+  };
+
+  const handleAdminTuitionStatus = async (
+    tuitionId: string,
+    status: 'ACTIVE' | 'PAUSED' | 'ARCHIVED'
+  ) => {
+    try {
+      const res = await api.patch(`/admin/tuitions/${tuitionId}/status`, { status });
+      if (res.data?.success) {
+        toast.success(`Tuition marked ${status}.`);
+        fetchTuitionAudits();
+        fetchAdminData();
+      }
+    } catch (err: any) {
+      toast.error(err.response?.data?.error?.message || 'Could not update tuition.');
+    }
+  };
 
   const handleReviewVerification = async (teacherId: string, action: 'APPROVE' | 'REJECT') => {
     try {
@@ -362,6 +452,19 @@ export default function AdminDashboardPage() {
 
           <button
             type="button"
+            onClick={() => setActiveTab('USERS')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-colors border ${
+              activeTab === 'USERS'
+                ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40'
+                : 'text-slate-400 border-transparent hover:text-white'
+            }`}
+          >
+            <Users className="h-4 w-4" />
+            <span>Users</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setActiveTab('TUITIONS')}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-colors border ${
               activeTab === 'TUITIONS'
@@ -493,9 +596,137 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
+        {/* Tab 1.5: User Management */}
+        {activeTab === 'USERS' && (
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+              <div className="flex items-center gap-2 flex-1 max-w-md bg-slate-900/60 border border-white/[0.08] rounded-xl px-3">
+                <Search className="h-4 w-4 text-slate-400 shrink-0" />
+                <input
+                  type="text"
+                  value={userSearch}
+                  onChange={(e) => setUserSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') fetchUsers(userSearch, userRoleFilter);
+                  }}
+                  placeholder="Search name, email, or phone..."
+                  className="bg-transparent h-10 text-xs text-white placeholder:text-slate-500 focus:outline-none flex-1"
+                />
+              </div>
+
+              <div className="flex items-center gap-2">
+                {(['ALL', 'TEACHER', 'GUARDIAN'] as const).map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => {
+                      setUserRoleFilter(r);
+                      fetchUsers(userSearch, r);
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                      userRoleFilter === r
+                        ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40'
+                        : 'text-slate-400 border-white/[0.08] hover:text-white'
+                    }`}
+                  >
+                    {r}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {usersLoading ? (
+              <div className="p-12 text-center rounded-2xl bg-slate-900/40 border border-white/[0.06]">
+                <Users className="h-10 w-10 text-slate-500 mx-auto mb-3 animate-pulse" />
+                <p className="text-xs text-slate-400">Loading platform users...</p>
+              </div>
+            ) : users.length === 0 ? (
+              <div className="p-12 text-center rounded-2xl bg-slate-900/40 border border-white/[0.06]">
+                <Users className="h-10 w-10 text-slate-500 mx-auto mb-3" />
+                <p className="text-xs text-slate-400">No users matched your filter.</p>
+              </div>
+            ) : (
+              users.map((u) => {
+                const isAdmin = u.roles.includes('ADMIN');
+                const isSuspended = u.accountStatus === 'SUSPENDED';
+                return (
+                  <div
+                    key={u.id}
+                    className="p-4 rounded-2xl bg-slate-900/60 border border-white/[0.08] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2 mb-1">
+                        <h4 className="text-sm font-bold text-white">{u.name}</h4>
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
+                          {u.roles.join(', ')}
+                        </span>
+                        <span
+                          className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
+                            isSuspended
+                              ? 'bg-rose-500/10 text-rose-400 border-rose-500/20'
+                              : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                          }`}
+                        >
+                          {u.accountStatus}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-400">
+                        {u.email || 'No email'} • {u.phone || 'No phone'}
+                      </p>
+                    </div>
+
+                    {!isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => handleToggleUserStatus(u)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors shrink-0 ${
+                          isSuspended
+                            ? 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border-emerald-500/30'
+                            : 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border-rose-500/30'
+                        }`}
+                      >
+                        {isSuspended ? (
+                          <>
+                            <RotateCcw className="h-3.5 w-3.5" />
+                            <span>Reactivate</span>
+                          </>
+                        ) : (
+                          <>
+                            <Ban className="h-3.5 w-3.5" />
+                            <span>Suspend</span>
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        )}
+
         {/* Tab 2: Tuition Audits */}
         {activeTab === 'TUITIONS' && (
           <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              {(['ALL', 'ACTIVE', 'PAUSED', 'ARCHIVED'] as const).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => {
+                    setTuitionFilter(st);
+                    fetchTuitionAudits(st);
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                    tuitionFilter === st
+                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                      : 'text-slate-400 border-white/[0.08] hover:text-white'
+                  }`}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
             {tuitionsLoading ? (
               <div className="p-12 text-center rounded-2xl bg-slate-900/40 border border-white/[0.06]">
                 <BookOpen className="h-10 w-10 text-slate-500 mx-auto mb-3 animate-pulse" />
@@ -528,8 +759,39 @@ export default function AdminDashboardPage() {
                       • Fee: ৳{t.agreedFee?.toLocaleString() || 0} ({t.currentCycle?.paymentStatus || 'PENDING'})
                     </p>
                   </div>
-                  <div className="text-xs text-slate-500 shrink-0">
-                    Created {new Date(t.createdAt).toLocaleDateString()}
+                  <div className="flex flex-col sm:items-end gap-2 shrink-0">
+                    <span className="text-xs text-slate-500">
+                      Created {new Date(t.createdAt).toLocaleDateString()}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {t.status !== 'ACTIVE' && (
+                        <button
+                          type="button"
+                          onClick={() => handleAdminTuitionStatus(t.id, 'ACTIVE')}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-[11px] font-semibold border border-emerald-500/30"
+                        >
+                          Activate
+                        </button>
+                      )}
+                      {t.status === 'ACTIVE' && (
+                        <button
+                          type="button"
+                          onClick={() => handleAdminTuitionStatus(t.id, 'PAUSED')}
+                          className="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-[11px] font-semibold border border-amber-500/30"
+                        >
+                          Pause
+                        </button>
+                      )}
+                      {t.status !== 'ARCHIVED' && (
+                        <button
+                          type="button"
+                          onClick={() => handleAdminTuitionStatus(t.id, 'ARCHIVED')}
+                          className="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[11px] font-semibold border border-rose-500/30"
+                        >
+                          Archive
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               ))

@@ -10,10 +10,40 @@
     "ios": {
       "bundleIdentifier": "com.tutorhub.app",
       "supportsTablet": true,
+      "associatedDomains": [
+        "applinks:tutorhubbd.vercel.app"
+      ],
       "icon": "./assets/expo.icon"
     },
     "android": {
       "package": "com.tutorhub.app",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "tutorhubbd.vercel.app",
+              "pathPrefix": "/teachers/"
+            },
+            {
+              "scheme": "https",
+              "host": "tutorhubbd.vercel.app",
+              "pathPrefix": "/guardian/view"
+            },
+            {
+              "scheme": "https",
+              "host": "tutorhubbd.vercel.app",
+              "pathPrefix": "/claim-guardian"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#059669",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

@@ -246,6 +246,18 @@ export default function ProfileScreen() {
             </Pressable>
           ) : null}
 
+          {user?.roles?.includes('ADMIN') ? (
+            <Pressable
+              onPress={() => router.push('/admin')}
+              className="mt-3 h-12 flex-row items-center justify-center rounded-xl border border-indigo-200 bg-indigo-50 active:opacity-80 dark:border-indigo-900/60 dark:bg-indigo-950/30"
+            >
+              <ShieldCheck size={17} color="#4f46e5" />
+              <Text className="ml-2 text-sm font-semibold text-indigo-700 dark:text-indigo-300">
+                Open Admin Command Center
+              </Text>
+            </Pressable>
+          ) : null}
+
           <View className="mt-3 flex-row gap-2.5">
             <Pressable
               onPress={() => router.push('/contacts')}

@@ -70,8 +70,78 @@ export class AdminController {
     try {
       const page = req.query.page ? parseInt(req.query.page as string, 10) : 1;
       const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 20;
+      const status = req.query.status as string | undefined;
+      const search = req.query.search as string | undefined;
 
-      const result = await AdminService.getTuitionAudits(page, limit);
+      const result = await AdminService.getTuitionAudits(page, limit, { status, search });
+      res.status(200).json({
+        success: true,
+        data: result,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * GET /api/v1/admin/users
+   */
+  static async getUsers(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { search, role, status, page, limit } = req.query;
+      const result = await AdminService.getUsers({
+        search: search as string | undefined,
+        role: role as string | undefined,
+        status: status as string | undefined,
+        page: page ? parseInt(page as string, 10) : 1,
+        limit: limit ? parseInt(limit as string, 10) : 25,
+      });
+      res.status(200).json({
+        success: true,
+        data: result,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * PATCH /api/v1/admin/users/:userId/status
+   */
+  static async updateUserStatus(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const admin = req.user as IUser;
+      const userId = req.params.userId as string;
+      const result = await AdminService.updateUserStatus(
+        admin._id.toString(),
+        userId,
+        req.body
+      );
+      res.status(200).json({
+        success: true,
+        data: result,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * PATCH /api/v1/admin/tuitions/:tuitionId/status
+   */
+  static async updateTuitionStatus(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const admin = req.user as IUser;
+      const tuitionId = req.params.tuitionId as string;
+      const result = await AdminService.updateTuitionStatus(
+        admin._id.toString(),
+        tuitionId,
+        req.body
+      );
       res.status(200).json({
         success: true,
         data: result,

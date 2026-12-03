@@ -55,7 +55,9 @@ function RootNavigator() {
 
     // If user just signed in or booted authenticated on an auth screen -> route by role
     if (isAuthenticated && (inAuthScreen || prevAuth === null)) {
-      if (user?.roles?.includes('TEACHER')) {
+      if (user?.roles?.includes('ADMIN')) {
+        router.replace('/admin');
+      } else if (user?.roles?.includes('TEACHER')) {
         router.replace('/(tabs)');
       } else if (user?.roles?.includes('GUARDIAN')) {
         router.replace('/guardian');
@@ -170,6 +172,10 @@ function RootNavigator() {
       <Stack.Screen
         name="security"
         options={{ headerShown: true, title: 'Account & Security' }}
+      />
+      <Stack.Screen
+        name="admin"
+        options={{ headerShown: true, title: 'Admin Command Center' }}
       />
     </Stack>
   );
