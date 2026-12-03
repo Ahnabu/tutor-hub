@@ -107,3 +107,66 @@ export const createMarketplacePostSchema = z.object({
 
 export type CreateMarketplacePostFormValues = z.infer<typeof createMarketplacePostSchema>;
 
+export const createTuitionFormSchema = z.object({
+  title: z.string().trim().max(100).optional(),
+  studentName: z.string().trim().min(2, 'Student name is required').max(100),
+  classGrade: z.string().trim().min(1, 'Class / Grade is required').max(50),
+  subjectsText: z.string().trim().min(1, 'Enter at least one subject'),
+  billingModel: z.enum(['MONTHLY_CYCLE', 'FIXED_WEEKLY']).default('MONTHLY_CYCLE'),
+  targetDaysPerCycle: z.coerce.number().int().min(1).max(31).default(12),
+  weeklyDays: z.array(z.enum(['SAT', 'SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI'])).default([]),
+  monthlyFee: z.coerce.number().positive('Monthly fee must be positive'),
+  guardianName: z.string().trim().max(100).optional(),
+  guardianPhone: z
+    .string()
+    .trim()
+    .regex(/^(\+?880|0)?1[3-9]\d{8}$/, 'Valid Bangladeshi guardian phone number required'),
+});
+
+export type CreateTuitionFormValues = z.infer<typeof createTuitionFormSchema>;
+
+export const recordPaymentFormSchema = z.object({
+  amount: z.coerce.number().positive('Amount must be positive'),
+  method: z.enum(['CASH', 'BKASH', 'NAGAD', 'BANK', 'OTHER']).default('CASH'),
+  reference: z.string().trim().max(100).optional(),
+  note: z.string().trim().max(500).optional(),
+  advanceCycle: z.boolean().default(false),
+});
+
+export type RecordPaymentFormValues = z.infer<typeof recordPaymentFormSchema>;
+
+export const shareTokenFormSchema = z.object({
+  accessPin: z
+    .string()
+    .trim()
+    .regex(/^\d{4,6}$/, 'PIN must be 4 to 6 digits'),
+});
+
+export type ShareTokenFormValues = z.infer<typeof shareTokenFormSchema>;
+
+export const createCalendarEventFormSchema = z.object({
+  title: z.string().trim().min(1, 'Title is required').max(160),
+  type: z.enum(['TASK', 'MEETING', 'REMINDER']).default('TASK'),
+  localDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD'),
+  startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:mm (24h)'),
+  endTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:mm (24h)'),
+  teacherNotes: z.string().trim().max(2000).optional(),
+});
+
+export type CreateCalendarEventFormValues = z.infer<typeof createCalendarEventFormSchema>;
+
+export const updateTeacherProfileFormSchema = z.object({
+  isPublic: z.boolean().default(false),
+  institution: z.string().trim().max(100).optional(),
+  department: z.string().trim().max(100).optional(),
+  batchOrYear: z.string().trim().max(50).optional(),
+  experienceYears: z.coerce.number().min(0).max(50).optional(),
+  bio: z.string().trim().max(1000).optional(),
+  subjectsText: z.string().trim().optional(),
+  areasText: z.string().trim().optional(),
+  expectedRateRange: z.string().trim().max(100).optional(),
+});
+
+export type UpdateTeacherProfileFormValues = z.infer<typeof updateTeacherProfileFormSchema>;
+
+

@@ -110,6 +110,10 @@ function RootNavigator() {
         options={{ headerShown: true, title: 'Post Tuition Requirement', presentation: 'modal' }}
       />
       <Stack.Screen
+        name="tuition/create"
+        options={{ headerShown: true, title: 'New Tuition', presentation: 'modal' }}
+      />
+      <Stack.Screen
         name="tuition/[id]"
         options={{ headerShown: true, title: 'Tuition Details' }}
       />
@@ -120,6 +124,30 @@ function RootNavigator() {
           title: 'Log Daily Session',
           presentation: 'modal',
         }}
+      />
+      <Stack.Screen
+        name="tuition/[id]/payment"
+        options={{
+          headerShown: true,
+          title: 'Record Payment',
+          presentation: 'modal',
+        }}
+      />
+      <Stack.Screen
+        name="tuition/[id]/share"
+        options={{
+          headerShown: true,
+          title: 'Share Guardian Link',
+          presentation: 'modal',
+        }}
+      />
+      <Stack.Screen
+        name="calendar"
+        options={{ headerShown: true, title: 'Teacher Calendar' }}
+      />
+      <Stack.Screen
+        name="teacher-profile"
+        options={{ headerShown: true, title: 'Edit Public Profile' }}
       />
     </Stack>
   );

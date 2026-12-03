@@ -179,6 +179,33 @@ export interface GuardianTrustSummary {
   endedTutorsCount: number;
 }
 
+export type BillingModel = 'MONTHLY_CYCLE' | 'FIXED_WEEKLY' | 'HOURLY';
+export type WeekDay = 'SAT' | 'SUN' | 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI';
+export type PaymentMethod = 'CASH' | 'BKASH' | 'NAGAD' | 'BANK' | 'OTHER';
+
+export interface CalendarEventItem {
+  _id?: string;
+  id?: string;
+  tuitionId?: string | null;
+  type: string;
+  title: string;
+  localDate: string;
+  startTime: string;
+  endTime: string;
+  status?: string;
+  isFlexibleTime?: boolean;
+  teacherNotes?: string;
+  guardianNote?: string;
+}
+
+export interface TeacherReminder {
+  _id: string;
+  title: string;
+  message: string;
+  readAt?: string | null;
+  createdAt: string;
+}
+
 export interface MarketplacePost {
   _id: string;
   id?: string;
