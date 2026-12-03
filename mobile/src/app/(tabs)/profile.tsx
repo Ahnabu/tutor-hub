@@ -234,6 +234,37 @@ export default function ProfileScreen() {
             </Pressable>
           ) : null}
 
+          {user?.roles?.includes('GUARDIAN') ? (
+            <Pressable
+              onPress={() => router.push('/guardian')}
+              className="mt-3 h-12 flex-row items-center justify-center rounded-xl border border-indigo-200 bg-indigo-50 active:opacity-80 dark:border-indigo-900/60 dark:bg-indigo-950/30"
+            >
+              <ShieldCheck size={17} color="#4f46e5" />
+              <Text className="ml-2 text-sm font-semibold text-indigo-700 dark:text-indigo-300">
+                Open Guardian Portal
+              </Text>
+            </Pressable>
+          ) : null}
+
+          <View className="mt-3 flex-row gap-2.5">
+            <Pressable
+              onPress={() => router.push('/contacts')}
+              className="h-11 flex-1 items-center justify-center rounded-xl border border-slate-200 bg-surface dark:border-slate-800 dark:bg-surface-dark"
+            >
+              <Text className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                Contact Requests
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => router.push('/security')}
+              className="h-11 flex-1 items-center justify-center rounded-xl border border-slate-200 bg-surface dark:border-slate-800 dark:bg-surface-dark"
+            >
+              <Text className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                Security
+              </Text>
+            </Pressable>
+          </View>
+
           <Pressable
             onPress={handleLogout}
           disabled={signingOut}

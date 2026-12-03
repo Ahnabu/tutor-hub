@@ -37,7 +37,7 @@ const AUTH_ROUTES = new Set([
 ]);
 
 function RootNavigator() {
-  const { isHydrated, isAuthenticated } = useAuth();
+  const { isHydrated, isAuthenticated, user } = useAuth();
   const segments = useSegments();
   const router = useRouter();
   const hasCheckedUpdate = useRef(false);
@@ -53,9 +53,15 @@ function RootNavigator() {
     const prevAuth = lastAuthState.current;
     lastAuthState.current = isAuthenticated;
 
-    // If user just signed in or booted authenticated on an auth screen -> go to Tuitions
+    // If user just signed in or booted authenticated on an auth screen -> route by role
     if (isAuthenticated && (inAuthScreen || prevAuth === null)) {
-      router.replace('/(tabs)');
+      if (user?.roles?.includes('TEACHER')) {
+        router.replace('/(tabs)');
+      } else if (user?.roles?.includes('GUARDIAN')) {
+        router.replace('/guardian');
+      } else {
+        router.replace('/(tabs)/home');
+      }
     } else if (!isAuthenticated && prevAuth === null && !inAuthScreen) {
       // Guest boot -> land on Home page
       router.replace('/(tabs)/home');
@@ -63,7 +69,7 @@ function RootNavigator() {
       // Just signed out -> return to Home
       router.replace('/(tabs)/home');
     }
-  }, [isHydrated, isAuthenticated, segments, router]);
+  }, [isHydrated, isAuthenticated, user, segments, router]);
 
   useEffect(() => {
     if (!isHydrated || hasCheckedUpdate.current) return;
@@ -148,6 +154,22 @@ function RootNavigator() {
       <Stack.Screen
         name="teacher-profile"
         options={{ headerShown: true, title: 'Edit Public Profile' }}
+      />
+      <Stack.Screen
+        name="guardian/index"
+        options={{ headerShown: true, title: 'Guardian Portal' }}
+      />
+      <Stack.Screen
+        name="guardian/view"
+        options={{ headerShown: true, title: 'Shared Progress (PIN)' }}
+      />
+      <Stack.Screen
+        name="contacts"
+        options={{ headerShown: true, title: 'Contact Requests' }}
+      />
+      <Stack.Screen
+        name="security"
+        options={{ headerShown: true, title: 'Account & Security' }}
       />
     </Stack>
   );

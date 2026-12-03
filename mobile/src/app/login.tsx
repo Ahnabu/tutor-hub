@@ -41,12 +41,6 @@ export default function LoginScreen() {
     try {
       const res = await authApi.login(values.identifier, values.password);
       const { user, accessToken, refreshToken } = res.data;
-
-      if (!user.roles.includes('TEACHER')) {
-        setServerError('TutorHub Mobile v1 is currently for Teacher accounts.');
-        return;
-      }
-
       await signIn(user, accessToken, refreshToken);
     } catch (err) {
       if (err instanceof ApiError) {

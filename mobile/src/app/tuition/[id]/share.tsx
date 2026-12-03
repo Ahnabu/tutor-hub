@@ -46,7 +46,7 @@ export default function ShareTuitionScreen() {
   const handleNativeShare = async () => {
     if (!shareToken) return;
     const pin = getValues('accessPin');
-    const url = `https://tutor-hub-khaki.vercel.app/guardian/view/${shareToken}`;
+    const url = `https://tutorhubbd.vercel.app/guardian/view/${shareToken}`;
     await Share.share({
       message: `TutorHub Progress Link:\n${url}\n\nAccess PIN: ${pin}`,
     });

@@ -169,4 +169,19 @@ export const updateTeacherProfileFormSchema = z.object({
 
 export type UpdateTeacherProfileFormValues = z.infer<typeof updateTeacherProfileFormSchema>;
 
+export const changePasswordFormSchema = z.object({
+  currentPassword: z.string().min(1, 'Current password is required'),
+  newPassword: strongPassword,
+});
+
+export type ChangePasswordFormValues = z.infer<typeof changePasswordFormSchema>;
+
+export const verifySharePinFormSchema = z.object({
+  tokenInput: z.string().trim().min(6, 'Enter the share link or token'),
+  pin: z.string().trim().regex(/^\d{4,6}$/, 'PIN must be 4 to 6 digits'),
+});
+
+export type VerifySharePinFormValues = z.infer<typeof verifySharePinFormSchema>;
+
+
 

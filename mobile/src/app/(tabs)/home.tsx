@@ -6,6 +6,7 @@ import {
   BookOpen,
   Calendar,
   GraduationCap,
+  Lock,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
@@ -52,11 +53,17 @@ export default function HomeScreen() {
 
         {isAuthenticated ? (
           <Pressable
-            onPress={() => router.push('/(tabs)')}
+            onPress={() =>
+              router.push(
+                user?.roles?.includes('TEACHER') ? '/(tabs)' : '/guardian'
+              )
+            }
             className="mt-5 h-12 flex-row items-center justify-center rounded-xl bg-emerald-accent active:opacity-90"
           >
             <Text className="mr-2 text-sm font-bold text-white">
-              Open My Tuitions ({user?.name?.split(' ')[0] ?? 'Tutor'})
+              {user?.roles?.includes('TEACHER')
+                ? `Open My Tuitions (${user?.name?.split(' ')[0] ?? 'Tutor'})`
+                : 'Open Guardian Portal'}
             </Text>
             <ArrowRight size={16} color="#ffffff" />
           </Pressable>
@@ -116,6 +123,16 @@ export default function HomeScreen() {
           </Text>
         </Pressable>
       </View>
+
+      <Pressable
+        onPress={() => router.push('/guardian/view')}
+        className="mt-3 flex-row items-center justify-center rounded-2xl border border-indigo-200 bg-indigo-50 p-3 active:opacity-80 dark:border-indigo-900/60 dark:bg-indigo-950/30"
+      >
+        <Lock size={14} color="#4f46e5" />
+        <Text className="ml-2 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+          Parent? View Shared Progress with PIN
+        </Text>
+      </Pressable>
 
       {/* Trust KPIs */}
       <View className="mt-4 flex-row gap-3">

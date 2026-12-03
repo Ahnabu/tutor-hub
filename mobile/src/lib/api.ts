@@ -82,6 +82,7 @@ interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
   skipAuth?: boolean;
+  headers?: Record<string, string>;
   signal?: AbortSignal;
 }
 
@@ -89,7 +90,7 @@ export async function apiRequest<T>(
   path: string,
   options: RequestOptions = {}
 ): Promise<T> {
-  const { method = 'GET', body, skipAuth = false, signal } = options;
+  const { method = 'GET', body, skipAuth = false, headers: extraHeaders, signal } = options;
   const url = `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
 
   const makeHeaders = async (overrideToken?: string): Promise<Record<string, string>> => {
@@ -97,6 +98,7 @@ export async function apiRequest<T>(
       'Content-Type': 'application/json',
       'X-Requested-With': 'tutorhub',
       'X-Client-Type': 'mobile',
+      ...(extraHeaders || {}),
     };
 
     if (!skipAuth) {
@@ -234,5 +236,19 @@ export const authApi = {
       method: 'POST',
       body: refreshToken ? { refreshToken } : {},
     });
+  },
+  logoutAll() {
+    return apiRequest<{ data: { message: string } }>('/auth/logout-all', {
+      method: 'POST',
+    });
+  },
+  changePassword(currentPassword: string, newPassword: string) {
+    return apiRequest<{ success: boolean; message: string }>(
+      '/auth/change-password',
+      {
+        method: 'POST',
+        body: { currentPassword, newPassword },
+      }
+    );
   },
 };
