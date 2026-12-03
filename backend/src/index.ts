@@ -9,6 +9,7 @@ import { globalLimiter } from './middlewares/rateLimit.js';
 import { csrfProtection } from './middlewares/csrf.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import { EmailWorker } from './services/email.service.js';
+import { CalendarService, TeacherReminderWorker } from './services/calendar.service.js';
 import { authRoutes } from './routes/auth.routes.js';
 import { uploadRoutes } from './routes/upload.routes.js';
 import { tuitionRoutes } from './routes/tuition.routes.js';
@@ -17,6 +18,7 @@ import { teacherRoutes } from './routes/teacher.routes.js';
 import { contactRoutes } from './routes/contact.routes.js';
 import { marketplaceRoutes } from './routes/marketplace.routes.js';
 import { adminRoutes } from './routes/admin.routes.js';
+import { calendarRoutes } from './routes/calendar.routes.js';
 import { isAllowedOrigin } from './config/cors.js';
 
 const app = express();
@@ -114,6 +116,7 @@ app.get(`${env.API_PREFIX}/cron/flush-outbox`, async (req: Request, res: Respons
       }
     }
     await EmailWorker.flushPendingOutbox(10);
+    await CalendarService.processUpcomingTeacherReminders();
     res.status(200).json({ status: 'ok' });
   } catch (err) {
     next(err);
@@ -129,6 +132,7 @@ app.use(`${env.API_PREFIX}/teachers`, teacherRoutes);
 app.use(`${env.API_PREFIX}/contact-requests`, contactRoutes);
 app.use(`${env.API_PREFIX}/marketplace`, marketplaceRoutes);
 app.use(`${env.API_PREFIX}/admin`, adminRoutes);
+app.use(`${env.API_PREFIX}/calendar`, calendarRoutes);
 
 // 7. Central Error Handler
 app.use(errorHandler);
@@ -138,6 +142,7 @@ if (env.NODE_ENV !== 'test' && !process.env.VERCEL) {
   connectDatabase()
     .then(() => {
       EmailWorker.start();
+      TeacherReminderWorker.start();
       app.listen(env.PORT, () => {
         console.log(`🚀 TutorHub API running on http://localhost:${env.PORT}${env.API_PREFIX}`);
       });

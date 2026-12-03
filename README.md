@@ -46,8 +46,16 @@
 - **Brute-Force Lockout**: 5 consecutive failed PIN attempts lock the link for 15 minutes (`authLimiter` + DB lock).
 - **Privacy-Safe View**: Shows attendance, topics covered, homework, tutor remarks, cycle progress, tuition status (`PAUSED` / `ENDED`), and payment ledger—never internal teacher notes or private contact info.
 
-### 4. Claimed Guardian Multi-Tutor Portal (`/guardian`)
-- Parents can claim shadow accounts (`/claim-guardian?token=...`) to track all children and tutors in one dashboard, manage contact requests, and oversee marketplace postings.
+### 4. Teacher Calendar, Flexible Scheduling, Reports & Reminders (`/teacher`)
+- **Samsung Calendar-Inspired UI**: Responsive **Month** (Saturday-start grid with compact mobile dots & desktop pills + Selected Day panel), **Week**, **Day**, and **Agenda** views with full day names.
+- **Calendar-Integrated Tuition Creation**: Pick repetition days (`Sat`–`Fri` with quick presets), start time, and duration alongside a live monthly **Calendar Preview** when creating a new tuition.
+- **Flexible & Reschedulable Times**: Shift, mark tentative (`Flexible`), or cancel a single day's tuition without altering your weekly template (`Moved from ...` tracking), plus schedule personal meetings, tasks, and reminders with private teacher notes.
+- **Daily, Weekly & Monthly Reports**: Planned vs. completed hours, category and per-tuition breakdowns, and **Export CSV**.
+- **Teacher-Only 10-Minute Pre-Event Reminders**: Automated `TeacherReminderWorker` dispatches in-app `Notification` alerts and `EmailOutbox` emails 10 minutes before scheduled events (strictly teacher-only).
+- **Built-In Quick Guide**: Interactive **How to Use** modal on the calendar toolbar.
+
+### 5. Claimed Guardian Multi-Tutor Portal (`/guardian`)
+- Parents can claim shadow accounts (`/claim-guardian?token=...`) to track all children and tutors in one dashboard, manage contact requests, oversee marketplace postings, and view **Upcoming Class Schedule** (showing scheduled & rescheduled tuition times, flexible badges, and guardian-visible notes—while keeping teacher private notes, meetings, and tasks strictly hidden).
 
 ### 5. Dual-Sided Marketplace & Mutual Contact Unlocking (`/marketplace`)
 - Guardians post tuition requirements with class, curriculum, subjects, area, mode (`IN_PERSON`, `ONLINE`, `HYBRID`), schedule, and budget.
@@ -103,8 +111,8 @@
 | `/forgot-password`, `/reset-password` | Public | Token-based password reset flow. |
 | `/claim-guardian` | Public (Token) | Activate shadow guardian accounts created by tutors. |
 | `/guardian/view/[token]` | Public (PIN) | PIN-protected read-only tuition tracker (sessions, status, payments). |
-| `/teacher` | `TEACHER` | Teacher Operations Dashboard: KPIs, Status Tabs (`Active`, `Paused`, `Ended`, `All`), Pause/Resume/Quit/Restore, Next-Day Memory logger, payments, share links, incoming requests with guardian trust badges, profile & verification. |
-| `/guardian` | `GUARDIAN` | Claimed Guardian Dashboard: linked tuitions with status badges, contact requests, marketplace posts & applicants. |
+| `/teacher` | `TEACHER` | Teacher Operations Dashboard: KPIs, Status Tabs (`Active`, `Paused`, `Ended`, `All`), Pause/Resume/Quit/Restore, Calendar-integrated Tuition Creation, Samsung-style Calendar & Reports (`Month`/`Week`/`Day`/`Agenda`, flexible rescheduling, 10m teacher reminders, CSV export), Next-Day Memory logger, payments, share links, incoming requests, profile & verification. |
+| `/guardian` | `GUARDIAN` | Claimed Guardian Dashboard: linked tuitions with status badges, Upcoming Class Schedule (scheduled/rescheduled times & guardian notes), contact requests, marketplace posts & applicants. |
 | `/admin` | `ADMIN` | Moderation Console: platform stats, verification queue, tuition audits, system config, audit logs. |
 | `/profile` | Authenticated | Unified account overview, `<ChangePasswordForm />`, remote session revocation, GDPR data export, and account deactivation. |
 
@@ -140,9 +148,18 @@ All endpoints are prefixed with `/api/v1` (plus `/healthz` and `/readyz` at root
 | `GET` / `POST` | `/tuitions/:id/sessions/prefill` & `/sessions` | Next-Day Memory prefill / log session (blocked if `PAUSED` or `ARCHIVED`). |
 | `GET` / `PATCH` | `/tuitions/:id/sessions` & `/sessions/:sessionId` | Paginated session logs / edit session with audit trail. |
 
+### Calendar & Reminders (`/api/v1/calendar`) — `TEACHER`
+| Method | Endpoint | Notes |
+|---|---|---|
+| `GET` / `POST` | `/calendar` | Fetch merged calendar feed (`CalendarEvent` + virtual recurring tuitions + `SessionLog` status) / create task, meeting, reminder, or extra class. |
+| `PATCH` / `DELETE` | `/calendar/:id` | Update/reschedule event (resets reminder) / soft-delete event. |
+| `POST` | `/calendar/override-tuition` | Reschedule, mark flexible, or cancel a single recurring tuition date without changing the weekly template. |
+| `GET` | `/calendar/report` | Daily, Weekly (Sat–Fri), Monthly, or Custom schedule & hours report. |
+| `GET` / `POST` | `/calendar/reminders` & `/reminders/read` | Fetch teacher-only pre-event notifications / mark reminders read. |
+
 ### Public Directory, Guardian, Contact, Marketplace, Uploads, Admin & Cron
 * **Teachers (`/api/v1/teachers`)**: `GET /` (validated query filters), `GET /:identifier` (public resume + `trackRecord` + `anonymizedTuitions`), `PATCH /profile`, `POST /verification`.
-* **Guardian (`/api/v1/guardian`)**: `POST /view/:token/verify-pin` (rate-limited), `GET /view/:token` (includes `status`), `GET /tuitions` (`GUARDIAN`).
+* **Guardian (`/api/v1/guardian`)**: `POST /view/:token/verify-pin` (rate-limited), `GET /view/:token` (includes `status`), `GET /tuitions` (`GUARDIAN`), `GET /calendar` (`GUARDIAN`, privacy-filtered tuition schedule).
 * **Contact Requests (`/api/v1/contact-requests`)**: `POST /`, `GET /mine`, `GET /incoming` (includes `guardian.trust`, masks PII until `APPROVED`), `POST /:id/respond`, `GET /revealed/:teacherId`.
 * **Marketplace (`/api/v1/marketplace`)**: `GET /posts` (includes `author.trust`), `GET /posts/:id`, `POST /posts` (`GUARDIAN`), `GET /my-posts` (`GUARDIAN`), `PATCH /posts/:id/close` (`GUARDIAN`), `POST /posts/:id/apply` (`TEACHER`), `GET /my-applications` (`TEACHER`), `GET /posts/:id/applications` (`GUARDIAN`), `POST /applications/:id/respond` (`GUARDIAN`, transactional).
 * **Uploads (`/api/v1/uploads`)**: `POST /signature`, `POST /document` (MIME-validated, `authenticated` Cloudinary upload).

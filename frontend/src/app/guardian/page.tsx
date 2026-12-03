@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { Navbar } from '@/components/Navbar';
 import { BottomNav } from '@/components/BottomNav';
 import { ChangePasswordForm } from '@/components/ChangePasswordForm';
+import { GuardianScheduleCard } from './components/GuardianScheduleCard';
 import {
   GraduationCap,
   CheckCircle2,
@@ -280,6 +281,8 @@ export default function GuardianDashboardPage() {
             </div>
           )}
         </div>
+
+        <GuardianScheduleCard enabled={!!user} />
 
         {/* SECTION 2: GATED CONTACT REQUESTS */}
         <div className="mb-12">

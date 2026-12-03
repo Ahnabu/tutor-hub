@@ -12,3 +12,4 @@ export * from './EmailOutbox.js';
 export * from './AuditLog.js';
 export * from './Notification.js';
 export * from './SystemConfig.js';
+export * from './CalendarEvent.js';

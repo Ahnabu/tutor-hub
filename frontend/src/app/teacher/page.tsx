@@ -10,6 +10,8 @@ import { BottomNav } from '@/components/BottomNav';
 import { ChangePasswordForm } from '@/components/ChangePasswordForm';
 import { Modal } from '@/components/Modal';
 import { TeacherProfileModal } from './components/TeacherProfileModal';
+import { TeacherCalendarView } from './components/calendar/TeacherCalendarView';
+import { TuitionSchedulePreview } from './components/calendar/TuitionSchedulePreview';
 import {
   BookOpen,
   CheckCircle2,
@@ -114,6 +116,13 @@ export default function TeacherDashboardPage() {
   const [tuitionToQuit, setTuitionToQuit] = useState<Tuition | null>(null);
   const [statusFilter, setStatusFilter] = useState<'ACTIVE' | 'PAUSED' | 'ARCHIVED' | 'ALL'>('ACTIVE');
   const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
+  const [mainTab, setMainTab] = useState<'tuitions' | 'calendar'>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('tab') === 'calendar') return 'calendar';
+    }
+    return 'tuitions';
+  });
 
   // Fetch Tuitions
   const { data: tuitions = [], isLoading } = useQuery<Tuition[]>({
@@ -270,12 +279,45 @@ export default function TeacherDashboardPage() {
           </div>
         </div>
 
-        {/* Section Heading & Status Filter */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <GraduationCap className="h-5 w-5 text-emerald-400" />
+        {/* Primary Dashboard View Tabs */}
+        <div className="flex items-center gap-2 mb-6 border-b border-white/[0.08] pb-3">
+          <button
+            type="button"
+            onClick={() => setMainTab('tuitions')}
+            className={`h-10 px-4 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+              mainTab === 'tuitions'
+                ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20'
+                : 'bg-slate-900/60 text-slate-300 border border-white/[0.08] hover:text-white'
+            }`}
+          >
+            <GraduationCap className="h-4 w-4" />
             <span>Student Agreements</span>
-          </h2>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMainTab('calendar')}
+            className={`h-10 px-4 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+              mainTab === 'calendar'
+                ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20'
+                : 'bg-slate-900/60 text-slate-300 border border-white/[0.08] hover:text-white'
+            }`}
+          >
+            <Calendar className="h-4 w-4" />
+            <span>Calendar &amp; Reports</span>
+          </button>
+        </div>
+
+        {mainTab === 'calendar' ? (
+          <TeacherCalendarView tuitions={tuitions} />
+        ) : (
+          <>
+            {/* Section Heading & Status Filter */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                <GraduationCap className="h-5 w-5 text-emerald-400" />
+                <span>Student Agreements</span>
+              </h2>
 
           <div className="flex items-center gap-1.5 flex-wrap">
             {(
@@ -532,6 +574,8 @@ export default function TeacherDashboardPage() {
             })}
           </div>
         )}
+          </>
+        )}
       </main>
 
       {/* MODAL: Create New Tuition */}
@@ -541,6 +585,8 @@ export default function TeacherDashboardPage() {
           onSuccess={() => {
             setIsCreateOpen(false);
             queryClient.invalidateQueries({ queryKey: ['teacher-tuitions'] });
+            queryClient.invalidateQueries({ queryKey: ['teacher-calendar'] });
+            queryClient.invalidateQueries({ queryKey: ['calendar-report'] });
           }}
         />
       )}
@@ -679,6 +725,8 @@ function CreateTuitionModal({
   // Cycle Model: WEEKLY (choose days) vs MONTHLY (choose number of days per cycle)
   const [cycleType, setCycleType] = useState<'WEEKLY' | 'MONTHLY'>('MONTHLY');
   const [selectedWeeklyDays, setSelectedWeeklyDays] = useState<string[]>(['SUN', 'TUE', 'THU']);
+  const [preferredTime, setPreferredTime] = useState('16:00');
+  const [durationMinutes, setDurationMinutes] = useState(90);
   const [targetDays, setTargetDays] = useState('12');
 
   const [guardianName, setGuardianName] = useState('');
@@ -781,7 +829,8 @@ function CreateTuitionModal({
           billingModel: isWeekly ? 'FIXED_WEEKLY' : 'MONTHLY_CYCLE',
           targetDaysPerCycle: daysCount,
           weeklyDays: selectedWeeklyDays.length > 0 ? selectedWeeklyDays : ['SUN', 'TUE', 'THU'],
-          durationMinutes: 90,
+          preferredTime: preferredTime || '16:00',
+          durationMinutes: durationMinutes || 90,
         },
         monthlyFee: parseFloat(monthlyFee) || 0,
         guardianName: guardianName.trim() || undefined,
@@ -959,39 +1008,24 @@ function CreateTuitionModal({
               </button>
             </div>
 
-            {/* Respective Option Display */}
+            {/* Live Calendar Repetition, Days & Time Picker */}
+            <TuitionSchedulePreview
+              selectedWeeklyDays={selectedWeeklyDays}
+              onToggleDay={toggleDay}
+              onSetDays={setSelectedWeeklyDays}
+              preferredTime={preferredTime}
+              onChangeTime={setPreferredTime}
+              durationMinutes={durationMinutes}
+              onChangeDuration={setDurationMinutes}
+            />
+
+            {/* Respective Cycle Target Display */}
             {cycleType === 'WEEKLY' ? (
-              <div className="p-3.5 rounded-xl bg-slate-950/70 border border-emerald-500/20 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-slate-300 font-medium">
-                    Choose Class Days (Weekly):
-                  </span>
-                  <span className="text-[11px] font-mono text-emerald-400">
-                    {selectedWeeklyDays.length} days/week ({selectedWeeklyDays.length * 4} classes/cycle)
-                  </span>
-                </div>
-                <div className="grid grid-cols-7 gap-1.5">
-                  {ALL_WEEK_DAYS.map((day) => {
-                    const isSelected = selectedWeeklyDays.includes(day.id);
-                    return (
-                      <button
-                        key={day.id}
-                        type="button"
-                        onClick={() => toggleDay(day.id)}
-                        className={`h-9 rounded-lg text-xs font-bold transition-all cursor-pointer flex flex-col items-center justify-center border ${
-                          isSelected
-                            ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
-                            : 'bg-slate-900 border-white/[0.06] text-slate-400 hover:text-white hover:border-white/[0.15]'
-                        }`}
-                      >
-                        {day.label}
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className="text-[11px] text-slate-400">
-                  Selected: {selectedWeeklyDays.length > 0 ? selectedWeeklyDays.join(', ') : 'None'}. Cycle completes every {selectedWeeklyDays.length * 4} classes.
-                </p>
+              <div className="px-3.5 py-2.5 rounded-xl bg-slate-950/50 border border-white/[0.06] flex items-center justify-between text-[11px] text-slate-300">
+                <span>Weekly Auto-Cycle Target:</span>
+                <span className="font-mono font-bold text-emerald-400">
+                  {selectedWeeklyDays.length} days/wk ({selectedWeeklyDays.length * 4} classes/cycle)
+                </span>
               </div>
             ) : (
               <div className="p-3.5 rounded-xl bg-slate-950/70 border border-emerald-500/20 space-y-2.5">

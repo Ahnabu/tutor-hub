@@ -162,7 +162,30 @@ export enum NotificationType {
   VERIFICATION_RESULT = 'VERIFICATION_RESULT',
   CYCLE_READY_TO_CLOSE = 'CYCLE_READY_TO_CLOSE',
   PAYMENT_OVERDUE = 'PAYMENT_OVERDUE',
+  EVENT_REMINDER = 'EVENT_REMINDER',
   SYSTEM = 'SYSTEM',
+}
+
+export enum CalendarEventType {
+  TUITION_CLASS = 'TUITION_CLASS',
+  MEETING = 'MEETING',
+  TASK = 'TASK',
+  REMINDER = 'REMINDER',
+}
+
+export enum CalendarEventStatus {
+  SCHEDULED = 'SCHEDULED',
+  COMPLETED = 'COMPLETED',
+  RESCHEDULED = 'RESCHEDULED',
+  CANCELLED = 'CANCELLED',
+}
+
+export enum CalendarEventColor {
+  EMERALD = 'emerald',
+  INDIGO = 'indigo',
+  AMBER = 'amber',
+  ROSE = 'rose',
+  SLATE = 'slate',
 }
 
 export enum AuditAction {
