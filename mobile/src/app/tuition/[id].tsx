@@ -1,21 +1,32 @@
 import React from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   RefreshControl,
   Text,
   View,
 } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { AlertCircle, BookCheck, Calendar, Plus } from 'lucide-react-native';
+import {
+  AlertCircle,
+  BookCheck,
+  Calendar,
+  CreditCard,
+  PauseCircle,
+  PlayCircle,
+  Plus,
+  Share2,
+} from 'lucide-react-native';
 import { tuitionApi } from '@/lib/tuition-api';
 import type { SessionLog } from '@/types';
 
 export default function TuitionDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   const tuitionQuery = useQuery({
     queryKey: ['tuition', id],
@@ -33,6 +44,30 @@ export default function TuitionDetailScreen() {
   const sessions = sessionsQuery.data?.data?.sessions ?? [];
   const isLoading = tuitionQuery.isLoading || sessionsQuery.isLoading;
   const isError = tuitionQuery.isError && !tuition;
+
+  const handleToggleStatus = () => {
+    if (!tuition) return;
+    const nextStatus = tuition.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE';
+    Alert.alert(
+      nextStatus === 'PAUSED' ? 'Pause Tuition' : 'Resume Tuition',
+      nextStatus === 'PAUSED'
+        ? 'Session logging will be paused until resumed.'
+        : 'Reactivate this tuition for daily session logging?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: nextStatus === 'PAUSED' ? 'Pause' : 'Resume',
+          onPress: async () => {
+            await tuitionApi.updateStatus(id, nextStatus);
+            await Promise.all([
+              queryClient.invalidateQueries({ queryKey: ['tuition', id] }),
+              queryClient.invalidateQueries({ queryKey: ['tuitions'] }),
+            ]);
+          },
+        },
+      ]
+    );
+  };
 
   const renderSessionItem = ({ item }: { item: SessionLog }) => (
     <View className="mb-3 rounded-2xl border border-slate-200 bg-surface p-4 dark:border-slate-800 dark:bg-surface-dark">
@@ -156,6 +191,43 @@ export default function TuitionDetailScreen() {
                       ৳{tuition.currentCycle.monthlyFee} ({tuition.currentCycle.paymentStatus})
                     </Text>
                   </View>
+                </View>
+
+                {/* Quick Actions */}
+                <View className="mt-3 flex-row gap-2">
+                  <Pressable
+                    onPress={() => router.push(`/tuition/${id}/payment`)}
+                    className="flex-1 flex-row items-center justify-center rounded-xl bg-emerald-50 py-2 dark:bg-emerald-950/40"
+                  >
+                    <CreditCard size={14} color="#059669" />
+                    <Text className="ml-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                      Payment
+                    </Text>
+                  </Pressable>
+
+                  <Pressable
+                    onPress={() => router.push(`/tuition/${id}/share`)}
+                    className="flex-1 flex-row items-center justify-center rounded-xl bg-indigo-50 py-2 dark:bg-indigo-950/40"
+                  >
+                    <Share2 size={14} color="#4f46e5" />
+                    <Text className="ml-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+                      Share PIN
+                    </Text>
+                  </Pressable>
+
+                  <Pressable
+                    onPress={handleToggleStatus}
+                    className="flex-1 flex-row items-center justify-center rounded-xl bg-slate-100 py-2 dark:bg-elevated-dark"
+                  >
+                    {tuition.status === 'ACTIVE' ? (
+                      <PauseCircle size={14} color="#d97706" />
+                    ) : (
+                      <PlayCircle size={14} color="#059669" />
+                    )}
+                    <Text className="ml-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                      {tuition.status === 'ACTIVE' ? 'Pause' : 'Resume'}
+                    </Text>
+                  </Pressable>
                 </View>
               </View>
 

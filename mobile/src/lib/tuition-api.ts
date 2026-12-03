@@ -1,10 +1,13 @@
 import { apiRequest } from './api';
 import type {
+  BillingModel,
   MemoryPrefill,
   Pagination,
+  PaymentMethod,
   SessionLog,
   Tuition,
   TuitionStatus,
+  WeekDay,
 } from '@/types';
 import type { CreateSessionFormValues } from '@/schemas';
 
@@ -26,6 +29,78 @@ export const tuitionApi = {
     return apiRequest<{ success: boolean; data: { tuition: Tuition } }>(
       `/tuitions/${tuitionId}`
     );
+  },
+
+  create(payload: {
+    title?: string;
+    students: {
+      name: string;
+      classGrade: string;
+      subjects: string[];
+    }[];
+    scheduleConfig: {
+      billingModel: BillingModel;
+      targetDaysPerCycle: number;
+      weeklyDays: WeekDay[];
+      durationMinutes: number;
+    };
+    monthlyFee: number;
+    guardianName?: string;
+    guardianPhone: string;
+  }) {
+    return apiRequest<{ success: boolean; data: { tuition: Tuition } }>(
+      '/tuitions',
+      {
+        method: 'POST',
+        body: payload,
+      }
+    );
+  },
+
+  updateStatus(tuitionId: string, status: TuitionStatus) {
+    return apiRequest<{ success: boolean; data: { tuition: Tuition } }>(
+      `/tuitions/${tuitionId}`,
+      {
+        method: 'PATCH',
+        body: { status },
+      }
+    );
+  },
+
+  archive(tuitionId: string) {
+    return apiRequest<{ success: boolean; data: { tuition: Tuition } }>(
+      `/tuitions/${tuitionId}/archive`,
+      { method: 'POST' }
+    );
+  },
+
+  recordPayment(
+    tuitionId: string,
+    payload: {
+      amount: number;
+      method: PaymentMethod;
+      reference?: string;
+      note?: string;
+      advanceCycle: boolean;
+    }
+  ) {
+    return apiRequest<{ success: boolean; data: { tuition: Tuition } }>(
+      `/tuitions/${tuitionId}/record-payment`,
+      {
+        method: 'POST',
+        body: payload,
+      }
+    );
+  },
+
+  generateShareToken(tuitionId: string, accessPin: string) {
+    return apiRequest<{
+      success: boolean;
+      data: { shareToken: string; shareUrl?: string; expiresAt?: string };
+    }>(`/tuitions/${tuitionId}/share-token`, {
+      method: 'POST',
+      body: { accessPin },
+    });
   },
 
   getPrefill(tuitionId: string) {

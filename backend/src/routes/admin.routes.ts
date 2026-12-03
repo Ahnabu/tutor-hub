@@ -5,6 +5,8 @@ import { validateRequest } from '../middlewares/validate.js';
 import {
   reviewVerificationSchema,
   updateSystemConfigSchema,
+  updateUserStatusSchema,
+  updateAdminTuitionStatusSchema,
 } from '../schemas/admin.schema.js';
 import { UserRole } from '../enums/index.js';
 
@@ -24,8 +26,21 @@ router.post(
   AdminController.reviewVerification
 );
 
-// 3. Tuition Audits
+// 3. Tuition Audits & Handling
 router.get('/tuitions', AdminController.getTuitionAudits);
+router.patch(
+  '/tuitions/:tuitionId/status',
+  validateRequest({ body: updateAdminTuitionStatusSchema }),
+  AdminController.updateTuitionStatus
+);
+
+// 4. User Management
+router.get('/users', AdminController.getUsers);
+router.patch(
+  '/users/:userId/status',
+  validateRequest({ body: updateUserStatusSchema }),
+  AdminController.updateUserStatus
+);
 
 // 4. System Configuration & Maintenance Mode
 router.get('/config', AdminController.getSystemConfig);

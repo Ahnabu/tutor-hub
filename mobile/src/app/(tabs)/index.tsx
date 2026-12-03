@@ -14,6 +14,7 @@ import {
   BookOpen,
   Calendar,
   ChevronRight,
+  Plus,
   Users,
 } from 'lucide-react-native';
 import { tuitionApi } from '@/lib/tuition-api';
@@ -133,12 +134,34 @@ export default function DashboardScreen() {
     <View className="flex-1 bg-canvas dark:bg-canvas-dark">
       {/* Header Summary + Filter Pills */}
       <View className="px-4 pb-2 pt-3">
-        <Text className="text-sm text-slate-500 dark:text-slate-400">
-          Welcome back,{' '}
-          <Text className="font-semibold text-slate-900 dark:text-slate-100">
-            {user?.name?.split(' ')[0] ?? 'Tutor'}
+        <View className="flex-row items-center justify-between">
+          <Text className="text-sm text-slate-500 dark:text-slate-400">
+            Welcome back,{' '}
+            <Text className="font-semibold text-slate-900 dark:text-slate-100">
+              {user?.name?.split(' ')[0] ?? 'Tutor'}
+            </Text>
           </Text>
-        </Text>
+
+          <View className="flex-row items-center gap-2">
+            <Pressable
+              onPress={() => router.push('/calendar')}
+              className="flex-row items-center rounded-xl border border-slate-200 bg-surface px-2.5 py-1.5 dark:border-slate-800 dark:bg-surface-dark"
+            >
+              <Calendar size={14} color="#4f46e5" />
+              <Text className="ml-1 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                Calendar
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => router.push('/tuition/create')}
+              className="flex-row items-center rounded-xl bg-emerald-accent px-2.5 py-1.5"
+            >
+              <Plus size={14} color="#ffffff" />
+              <Text className="ml-1 text-xs font-bold text-white">New</Text>
+            </Pressable>
+          </View>
+        </View>
 
         <View className="mt-3 flex-row gap-2">
           {(['ACTIVE', 'PAUSED', 'ALL'] as FilterTab[]).map((tab) => {

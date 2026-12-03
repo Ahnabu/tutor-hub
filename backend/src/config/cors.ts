@@ -1,6 +1,7 @@
 import { env } from './env.js';
 
 export const HARDCODED_ORIGINS = [
+  'https://tutorhubbd.vercel.app',
   'https://tutor-hub-khaki.vercel.app',
   'https://tutorhub.vercel.app',
   'https://tutor-hub.vercel.app',

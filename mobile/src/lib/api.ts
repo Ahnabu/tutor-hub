@@ -82,6 +82,7 @@ interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
   skipAuth?: boolean;
+  headers?: Record<string, string>;
   signal?: AbortSignal;
 }
 
@@ -89,7 +90,7 @@ export async function apiRequest<T>(
   path: string,
   options: RequestOptions = {}
 ): Promise<T> {
-  const { method = 'GET', body, skipAuth = false, signal } = options;
+  const { method = 'GET', body, skipAuth = false, headers: extraHeaders, signal } = options;
   const url = `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
 
   const makeHeaders = async (overrideToken?: string): Promise<Record<string, string>> => {
@@ -97,6 +98,7 @@ export async function apiRequest<T>(
       'Content-Type': 'application/json',
       'X-Requested-With': 'tutorhub',
       'X-Client-Type': 'mobile',
+      ...(extraHeaders || {}),
     };
 
     if (!skipAuth) {
@@ -161,6 +163,71 @@ export const authApi = {
       skipAuth: true,
     });
   },
+  register(payload: {
+    name: string;
+    email: string;
+    phone: string;
+    password: string;
+    role: 'TEACHER' | 'GUARDIAN';
+  }) {
+    return apiRequest<{ data: { message: string; email: string } }>(
+      '/auth/register',
+      {
+        method: 'POST',
+        body: payload,
+        skipAuth: true,
+      }
+    );
+  },
+  verifyEmail(email: string, otp: string) {
+    return apiRequest<{
+      data: { user: IUser; accessToken: string; refreshToken?: string };
+    }>('/auth/verify-email', {
+      method: 'POST',
+      body: { email, otp },
+      skipAuth: true,
+    });
+  },
+  resendOtp(email: string) {
+    return apiRequest<{ data: { message: string } }>('/auth/resend-otp', {
+      method: 'POST',
+      body: { email },
+      skipAuth: true,
+    });
+  },
+  forgotPassword(email: string) {
+    return apiRequest<{ data: { message: string } }>('/auth/forgot-password', {
+      method: 'POST',
+      body: { email },
+      skipAuth: true,
+    });
+  },
+  resetPassword(token: string, newPassword: string) {
+    return apiRequest<{ data: { message: string } }>('/auth/reset-password', {
+      method: 'POST',
+      body: { token, newPassword },
+      skipAuth: true,
+    });
+  },
+  claimStart(claimToken: string) {
+    return apiRequest<{ data: { message: string; maskedDestination?: string } }>(
+      '/auth/claim-guardian/start',
+      {
+        method: 'POST',
+        body: { claimToken },
+        skipAuth: true,
+      }
+    );
+  },
+  claimVerify(claimToken: string, otp: string, password: string) {
+    return apiRequest<{
+      data: { user: IUser; accessToken: string; refreshToken?: string };
+    }>('/auth/claim-guardian/verify', {
+      method: 'POST',
+      body: { claimToken, otp, password },
+      skipAuth: true,
+    });
+  },
   getMe() {
     return apiRequest<{ data: { user: IUser } }>('/auth/me');
   },
@@ -169,5 +236,19 @@ export const authApi = {
       method: 'POST',
       body: refreshToken ? { refreshToken } : {},
     });
+  },
+  logoutAll() {
+    return apiRequest<{ data: { message: string } }>('/auth/logout-all', {
+      method: 'POST',
+    });
+  },
+  changePassword(currentPassword: string, newPassword: string) {
+    return apiRequest<{ success: boolean; message: string }>(
+      '/auth/change-password',
+      {
+        method: 'POST',
+        body: { currentPassword, newPassword },
+      }
+    );
   },
 };

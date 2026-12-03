@@ -9,6 +9,7 @@ import { AuditLog } from '../models/AuditLog.js';
 import { Notification } from '../models/Notification.js';
 import {
   UserRole,
+  AccountStatus,
   VerificationStatus,
   TuitionStatus,
   MarketplacePostStatus,
@@ -191,21 +192,36 @@ export class AdminService {
   /**
    * Audit and inspect all tuitions
    */
-  static async getTuitionAudits(page = 1, limit = 20): Promise<{
+  static async getTuitionAudits(
+    page = 1,
+    limit = 20,
+    filters?: { status?: string; search?: string }
+  ): Promise<{
     tuitions: Array<Record<string, unknown>>;
     total: number;
   }> {
     const skip = (Math.max(1, page) - 1) * Math.min(50, limit);
+    const query: Record<string, unknown> = { deletedAt: { $exists: false } };
+    if (filters?.status && ['ACTIVE', 'PAUSED', 'ARCHIVED'].includes(filters.status)) {
+      query.status = filters.status;
+    }
+    if (filters?.search?.trim()) {
+      const escaped = filters.search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      query.$or = [
+        { title: new RegExp(escaped, 'i') },
+        { tuitionCode: new RegExp(escaped, 'i') },
+      ];
+    }
 
     const [tuitions, total] = await Promise.all([
-      Tuition.find()
+      Tuition.find(query)
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
         .populate('teacherId', 'name email phone avatarUrl')
         .populate('guardianAccess.guardianUserId', 'name email phone')
         .lean(),
-      Tuition.countDocuments(),
+      Tuition.countDocuments(query),
     ]);
 
     const formatted = tuitions.map((t) => {
@@ -318,5 +334,152 @@ export class AdminService {
         targetId: log.targetId,
       };
     });
+  }
+
+  /**
+   * List platform users with search, role, and status filters
+   */
+  static async getUsers(filters: {
+    search?: string;
+    role?: string;
+    status?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<{ users: Array<Record<string, unknown>>; total: number }> {
+    const page = Math.max(1, filters.page || 1);
+    const limit = Math.min(50, Math.max(1, filters.limit || 25));
+    const skip = (page - 1) * limit;
+
+    const query: Record<string, unknown> = { deletedAt: { $exists: false } };
+    if (filters.role && Object.values(UserRole).includes(filters.role as UserRole)) {
+      query.roles = filters.role;
+    }
+    if (
+      filters.status &&
+      Object.values(AccountStatus).includes(filters.status as AccountStatus)
+    ) {
+      query.accountStatus = filters.status;
+    }
+    if (filters.search?.trim()) {
+      const escaped = filters.search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(escaped, 'i');
+      query.$or = [{ name: regex }, { email: regex }, { phone: regex }];
+    }
+
+    const [users, total] = await Promise.all([
+      User.find(query)
+        .select(
+          'name email phone roles accountStatus suspensionReason isEmailVerified teacherProfile.isVerifiedTutor teacherProfile.verificationStatus createdAt'
+        )
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      User.countDocuments(query),
+    ]);
+
+    return {
+      users: users.map((u) => ({
+        id: u._id.toString(),
+        name: u.name,
+        email: u.email,
+        phone: u.phone,
+        roles: u.roles,
+        accountStatus: u.accountStatus,
+        suspensionReason: u.suspensionReason,
+        isEmailVerified: u.isEmailVerified,
+        isVerifiedTutor:
+          u.teacherProfile?.verificationStatus === VerificationStatus.VERIFIED,
+        verificationStatus: u.teacherProfile?.verificationStatus,
+        createdAt: u.createdAt,
+      })),
+      total,
+    };
+  }
+
+  /**
+   * Suspend or reactivate a user account
+   */
+  static async updateUserStatus(
+    adminId: string,
+    targetUserId: string,
+    input: { accountStatus: 'ACTIVE' | 'SUSPENDED'; suspensionReason?: string }
+  ): Promise<{ id: string; accountStatus: AccountStatus }> {
+    const user = await User.findById(targetUserId);
+    if (!user) {
+      throw new NotFoundError('User not found');
+    }
+    if (user._id.toString() === adminId) {
+      throw new BadRequestError('Cannot change your own account status');
+    }
+    if (user.roles.includes(UserRole.ADMIN)) {
+      throw new BadRequestError('Cannot suspend another administrator');
+    }
+
+    user.accountStatus =
+      input.accountStatus === 'SUSPENDED'
+        ? AccountStatus.SUSPENDED
+        : AccountStatus.ACTIVE;
+
+    if (input.accountStatus === 'SUSPENDED') {
+      user.suspensionReason = input.suspensionReason || 'Suspended by administrator';
+      user.tokenVersion = (user.tokenVersion || 1) + 1;
+    } else {
+      user.suspensionReason = undefined;
+    }
+
+    await user.save();
+
+    await AuditLog.create({
+      actorId: new mongoose.Types.ObjectId(adminId),
+      targetId: user._id,
+      targetModel: 'User',
+      action: AuditAction.USER_STATUS_CHANGED,
+      metadata: {
+        accountStatus: user.accountStatus,
+        reason: input.suspensionReason,
+      },
+    });
+
+    return {
+      id: user._id.toString(),
+      accountStatus: user.accountStatus,
+    };
+  }
+
+  /**
+   * Update any tuition status (ACTIVE / PAUSED / ARCHIVED) as Admin
+   */
+  static async updateTuitionStatus(
+    adminId: string,
+    tuitionId: string,
+    input: { status: 'ACTIVE' | 'PAUSED' | 'ARCHIVED'; reason?: string }
+  ): Promise<{ id: string; status: string }> {
+    const tuition = await Tuition.findOne({
+      _id: tuitionId,
+      deletedAt: { $exists: false },
+    });
+    if (!tuition) {
+      throw new NotFoundError('Tuition not found');
+    }
+
+    tuition.status = input.status as any;
+    await tuition.save();
+
+    await AuditLog.create({
+      actorId: new mongoose.Types.ObjectId(adminId),
+      targetId: tuition._id,
+      targetModel: 'Tuition',
+      action: AuditAction.TUITION_INSPECTED_BY_ADMIN,
+      metadata: {
+        status: tuition.status,
+        reason: input.reason,
+      },
+    });
+
+    return {
+      id: tuition._id.toString(),
+      status: tuition.status,
+    };
   }
 }
