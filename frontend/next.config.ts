@@ -10,6 +10,9 @@ const backendUrl = rawBackendUrl.replace(/\/$/, '');
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   compress: true,
+  experimental: {
+    agentUpgrade: "security",
+  },
   turbopack: {
     rules: {
       "*.css": {
