@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, Text, View, useColorScheme } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter, type Tabs } from 'expo-router';
+import { useRouter } from 'expo-router';
 import {
   BookOpen,
   Compass,
@@ -14,9 +14,14 @@ import {
 } from 'lucide-react-native';
 import { useAuth } from '@/context/AuthContext';
 
-type TabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>>[0];
+interface FloatingTabBarProps {
+  state: {
+    index: number;
+    routes: { name: string }[];
+  };
+}
 
-export function FloatingTabBar({ state, navigation }: TabBarProps) {
+export function FloatingTabBar({ state }: FloatingTabBarProps) {
   const insets = useSafeAreaInsets();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
@@ -39,7 +44,7 @@ export function FloatingTabBar({ state, navigation }: TabBarProps) {
     } else if (isAuthenticated && isAdmin) {
       router.push('/admin');
     } else {
-      navigation.navigate('teachers');
+      router.navigate('/(tabs)/teachers');
     }
   };
 
@@ -59,9 +64,9 @@ export function FloatingTabBar({ state, navigation }: TabBarProps) {
 
   const handleSecondTabPress = () => {
     if (!isAuthenticated) {
-      navigation.navigate('teachers');
+      router.navigate('/(tabs)/teachers');
     } else if (isTeacher) {
-      navigation.navigate('index');
+      router.navigate('/(tabs)');
     } else if (isGuardian) {
       router.push('/guardian');
     } else if (isAdmin) {
@@ -77,7 +82,7 @@ export function FloatingTabBar({ state, navigation }: TabBarProps) {
       <View className="flex-row items-center justify-around rounded-2xl border border-slate-200 bg-surface px-1.5 py-1.5 shadow-lg dark:border-slate-800 dark:bg-surface-dark">
         {/* Tab 1: Home */}
         <Pressable
-          onPress={() => navigation.navigate('home')}
+          onPress={() => router.navigate('/(tabs)/home')}
           className="min-h-[44px] min-w-[48px] flex-1 items-center justify-center rounded-xl py-1"
         >
           <Home
@@ -141,7 +146,7 @@ export function FloatingTabBar({ state, navigation }: TabBarProps) {
 
         {/* Tab 3: Marketplace Board */}
         <Pressable
-          onPress={() => navigation.navigate('marketplace')}
+          onPress={() => router.navigate('/(tabs)/marketplace')}
           className="min-h-[44px] min-w-[48px] flex-1 items-center justify-center rounded-xl py-1"
         >
           <ShoppingBag
@@ -161,7 +166,7 @@ export function FloatingTabBar({ state, navigation }: TabBarProps) {
 
         {/* Tab 4: Profile / Account */}
         <Pressable
-          onPress={() => navigation.navigate('profile')}
+          onPress={() => router.navigate('/(tabs)/profile')}
           className="min-h-[44px] min-w-[48px] flex-1 items-center justify-center rounded-xl py-1"
         >
           <User
