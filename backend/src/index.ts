@@ -19,6 +19,7 @@ import { contactRoutes } from './routes/contact.routes.js';
 import { marketplaceRoutes } from './routes/marketplace.routes.js';
 import { adminRoutes } from './routes/admin.routes.js';
 import { calendarRoutes } from './routes/calendar.routes.js';
+import { supportRoutes } from './routes/support.routes.js';
 import { isAllowedOrigin } from './config/cors.js';
 
 const app = express();
@@ -47,6 +48,8 @@ const corsOptions: cors.CorsOptions = {
     'Content-Type',
     'Authorization',
     'X-Requested-With',
+    'X-Client-Type',
+    'x-guardian-view-token',
     'Accept',
     'Origin',
     ...(env.NODE_ENV === 'test' ? ['x-bypass-csrf'] : []),
@@ -133,6 +136,7 @@ app.use(`${env.API_PREFIX}/contact-requests`, contactRoutes);
 app.use(`${env.API_PREFIX}/marketplace`, marketplaceRoutes);
 app.use(`${env.API_PREFIX}/admin`, adminRoutes);
 app.use(`${env.API_PREFIX}/calendar`, calendarRoutes);
+app.use(`${env.API_PREFIX}/support`, supportRoutes);
 
 // 7. Central Error Handler
 app.use(errorHandler);

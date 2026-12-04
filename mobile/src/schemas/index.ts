@@ -183,5 +183,16 @@ export const verifySharePinFormSchema = z.object({
 
 export type VerifySharePinFormValues = z.infer<typeof verifySharePinFormSchema>;
 
+export const contactSupportFormSchema = z.object({
+  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100),
+  email: z.string().trim().email('Valid email address is required'),
+  phone: z.string().trim().max(30).optional(),
+  subject: z.string().trim().min(3, 'Subject is required').max(150),
+  message: z.string().trim().min(10, 'Message must be at least 10 characters').max(3000),
+});
+
+export type ContactSupportFormValues = z.infer<typeof contactSupportFormSchema>;
+
+
 
 

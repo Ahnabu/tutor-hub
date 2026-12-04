@@ -189,7 +189,7 @@ export default function ProfileScreen() {
         </View>
       )}
 
-      {/* App Updates */}
+      {/* App Updates & Support */}
       <View className="mt-4 rounded-2xl border border-slate-200 bg-surface p-4 dark:border-slate-800 dark:bg-surface-dark">
         <View className="flex-row items-center justify-between">
           <View>
@@ -218,6 +218,16 @@ export default function ProfileScreen() {
             )}
           </Pressable>
         </View>
+
+        <Pressable
+          onPress={() => router.push('/contact')}
+          className="mt-3 flex-row items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800"
+        >
+          <Text className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+            Contact Support
+          </Text>
+          <Mail size={15} color="#059669" />
+        </Pressable>
       </View>
 
       {isAuthenticated ? (

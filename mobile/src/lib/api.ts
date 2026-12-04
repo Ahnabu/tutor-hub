@@ -252,3 +252,22 @@ export const authApi = {
     );
   },
 };
+
+export const supportApi = {
+  sendContact(payload: {
+    name: string;
+    email: string;
+    phone?: string;
+    subject: string;
+    message: string;
+  }) {
+    return apiRequest<{ success: boolean; message: string }>(
+      '/support/contact',
+      {
+        method: 'POST',
+        body: { ...payload, source: 'mobile' },
+        skipAuth: true,
+      }
+    );
+  },
+};

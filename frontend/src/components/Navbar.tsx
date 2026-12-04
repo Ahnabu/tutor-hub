@@ -86,6 +86,15 @@ export const Navbar: React.FC = () => {
                 Live Feed
               </span>
             </Link>
+
+            <Link
+              href="/contact"
+              className={`inline-flex items-center text-xs font-semibold transition-colors whitespace-nowrap ${
+                pathname.startsWith('/contact') ? 'text-emerald-400' : 'text-slate-300 hover:text-emerald-400'
+              }`}
+            >
+              <span>Contact</span>
+            </Link>
           </div>
 
           {/* Dynamic Breadcrumbs (Visible on lg+ to prevent tablet overlap) */}

@@ -177,6 +177,10 @@ function RootNavigator() {
         name="admin"
         options={{ headerShown: true, title: 'Admin Command Center' }}
       />
+      <Stack.Screen
+        name="contact"
+        options={{ headerShown: true, title: 'Contact Support' }}
+      />
     </Stack>
   );
 }

@@ -134,6 +134,15 @@ export default function HomeScreen() {
         </Text>
       </Pressable>
 
+      <Pressable
+        onPress={() => router.push('/contact')}
+        className="mt-2.5 flex-row items-center justify-center rounded-2xl border border-slate-200 bg-surface p-3 active:opacity-80 dark:border-slate-800 dark:bg-surface-dark"
+      >
+        <Text className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+          Need help? Contact TutorHub Support
+        </Text>
+      </Pressable>
+
       {/* Trust KPIs */}
       <View className="mt-4 flex-row gap-3">
         <View className="flex-1 rounded-2xl border border-slate-200 bg-surface p-3.5 dark:border-slate-800 dark:bg-surface-dark">

@@ -934,6 +934,11 @@ export default function Home() {
                     Interactive Platform Tour
                   </button>
                 </li>
+                <li>
+                  <Link href="/contact" className="hover:text-emerald-400 transition-colors">
+                    Contact Support
+                  </Link>
+                </li>
               </ul>
             </div>
 
